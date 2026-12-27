@@ -13,12 +13,13 @@ MODS = [
     ("SongCore Fast", "songcore-fast"),
     ("PlaylistCore Fast", "playlistcore-fast"),
     ("Quest Library Sync", "quest-library-sync"),
+    ("Quest WARP", "quest-warp"),
 ]
 
 
 def source_version(mod, game):
     root = ROOT / mod
-    if mod in ("quest-map-compressor", "quest-library-sync"):
+    if mod in ("quest-map-compressor", "quest-library-sync", "quest-warp"):
         return re.search(r"project\(\w+ VERSION ([0-9.]+)", (root / "CMakeLists.txt").read_text(encoding="utf-8-sig")).group(1)
     profile = root if game == "1.40.8" else root / "versions" / game
     return json.loads((profile / "qpm.json").read_text(encoding="utf-8-sig"))["info"]["version"]

@@ -1,0 +1,8 @@
+{
+  "source": "BSQuestMods/common",
+  "sha256": {
+    "update_policy.hpp": "bacb621f0f819a1810e088d671b9b3e0166ca6ce19801dfb29b669460bb8f7c9",
+    "update_notice.hpp": "2923245f88cfca886bac6190549bc701d2b719e02751b345e755bf160e9cab2b",
+    "update_notice.cpp": "83be21c50e1dffb552d4edae6fa7143a031ece08988455f725a3ce64928a1d55"
+  }
+}

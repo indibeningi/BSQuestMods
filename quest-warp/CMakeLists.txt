@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.22)
+project(QuestWarp VERSION 0.1.0 LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT ANDROID)
+  message(FATAL_ERROR "Use scripts/build.py; the PC tests are 'cargo test' in core/")
+endif()
+# scripts/build.py builds the core with cargo beforehand.
+if(NOT EXISTS "${QW_CORE_LIBRARY}")
+  message(FATAL_ERROR "libwarp_core.a is missing: use scripts/build.py")
+endif()
+
+file(TO_CMAKE_PATH "${QW_DEPENDENCY_ROOT}" QW_DEPENDENCY_ROOT)
+set(COMPILE_ID quest-warp)
+set(EXTERN_DIR "${QW_DEPENDENCY_ROOT}/extern")
+set(SHARED_DIR "${QW_DEPENDENCY_ROOT}/shared")
+function(recurse_files output)
+  file(GLOB_RECURSE found CONFIGURE_DEPENDS ${ARGN})
+  list(FILTER found EXCLUDE REGEX "[.]debug[.]so$")
+  set(${output} ${found} PARENT_SCOPE)
+endfunction()
+
+add_library(${COMPILE_ID} SHARED src/mod.cpp vendor/bsquest-common/update_notice.cpp)
+set_property(TARGET ${COMPILE_ID} PROPERTY CXX_STANDARD ${QW_CPP_STANDARD})
+target_include_directories(${COMPILE_ID} PRIVATE include)
+target_compile_definitions(${COMPILE_ID} PRIVATE QW_VERSION="${PROJECT_VERSION}"
+  QW_GAME_GENERATION=${QW_GAME_GENERATION} QW_GAME_VERSION="${QW_GAME_VERSION}")
+target_compile_options(${COMPILE_ID} PRIVATE -fdeclspec -fvisibility=hidden)
+target_link_libraries(${COMPILE_ID} PRIVATE "${QW_CORE_LIBRARY}" log dl m)
+target_link_options(${COMPILE_ID} PRIVATE -Wl,--as-needed -Wl,--no-undefined -Wl,--exclude-libs,ALL
+  -Wl,-z,max-page-size=16384 -Wl,-z,relro,-z,now)
+include("${QW_DEPENDENCY_ROOT}/extern.cmake")

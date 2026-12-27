@@ -13,13 +13,15 @@ def main():
     args=parser.parse_args()
     logs=cache_root()/'logs';logs.mkdir(parents=True,exist_ok=True)
     tasks=[('compressor-host',['quest-map-compressor/scripts/build.py']),
-           ('sync-host',['quest-library-sync/scripts/build.py'])]
+           ('sync-host',['quest-library-sync/scripts/build.py']),
+           ('warp-host',['quest-warp/scripts/build.py'])]
     for project,short in [('songcore-fast','songcore'),('playlistcore-fast','playlistcore')]:
         for game in ['1.40.8','1.45.3']:
             tasks.append((short+'-'+game,[project+'/scripts/build_fast.py','--game-version',game]))
     for game in ['1.40.8','1.45.3']:
         tasks.extend([('compressor-'+game,['quest-map-compressor/scripts/build.py','--quest','--game-version',game]),
-                      ('sync-'+game,['quest-library-sync/scripts/build.py','--quest',game])])
+                      ('sync-'+game,['quest-library-sync/scripts/build.py','--quest',game]),
+                      ('warp-'+game,['quest-warp/scripts/build.py','--quest',game])])
     tasks.extend([('compressor-helper',['quest-map-compressor/scripts/build_companion.py']),
                   ('sync-helper',['quest-library-sync/scripts/build_companion.py'])])
     if args.only:

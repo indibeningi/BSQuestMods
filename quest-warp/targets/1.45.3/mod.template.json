@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Lauriethefish/QuestPatcher.QMod/refs/heads/main/QuestPatcher.QMod/Resources/qmod.schema.json",
+  "_QPVersion": "0.1.1",
+  "name": "Quest WARP",
+  "id": "quest-warp",
+  "modloader": "Scotland2",
+  "author": "indibeningi",
+  "version": "0.1.0",
+  "packageId": "com.beatgames.beatsaber",
+  "packageVersion": "1.45.3_30054",
+  "description": "",
+  "dependencies": [
+    {
+      "version": "^9.3.0",
+      "id": "beatsaber-hook",
+      "downloadIfMissing": "https://github.com/QuestPackageManager/beatsaber-hook/releases/download/v9.4.3/beatsaber-hook.qmod"
+    },
+    {
+      "version": "^0.6.5",
+      "id": "bsml",
+      "downloadIfMissing": "https://github.com/bsq-ports/Quest-BSML/releases/download/v0.6.5/BSML.qmod"
+    },
+    {
+      "version": "^0.21.2",
+      "id": "custom-types",
+      "downloadIfMissing": "https://github.com/QuestPackageManager/Il2CppQuestTypePatching/releases/download/v0.21.2/CustomTypes.qmod"
+    },
+    {
+      "version": "^4.8.0",
+      "id": "paper2_scotland2",
+      "downloadIfMissing": "https://github.com/Fernthedev/paperlog/releases/download/v4.8.0/paper2_scotland2.qmod"
+    },
+    {
+      "version": "^1.3.1",
+      "id": "flamingo",
+      "downloadIfMissing": "https://github.com/QuestPackageManager/Flamingo/releases/download/v1.3.1/flamingo.qmod"
+    }
+  ],
+  "modFiles": [],
+  "lateModFiles": [
+    "libquest-warp.so"
+  ],
+  "libraryFiles": [],
+  "fileCopies": [],
+  "copyExtensions": []
+}

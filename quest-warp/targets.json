@@ -1,0 +1,19 @@
+{
+  "default": "1.40.8",
+  "profiles": {
+    "1.40.8": {
+      "qpm_root": "targets/1.40.8",
+      "ndk": "27.2.12479018",
+      "cpp_standard": 20,
+      "game_generation": 4008,
+      "package_version": "1.40.8_7379"
+    },
+    "1.45.3": {
+      "qpm_root": "targets/1.45.3",
+      "ndk": "29.0.14206865",
+      "cpp_standard": 26,
+      "game_generation": 4503,
+      "package_version": "1.45.3_30054"
+    }
+  }
+}

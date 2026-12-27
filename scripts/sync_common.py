@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DESTINATIONS = {
     "quest-map-compressor/scripts/common": ["android_build.py"],
     "quest-library-sync/scripts/common": ["android_build.py"],
+    "quest-warp/scripts/common": ["android_build.py"],
+    "quest-warp/vendor/bsquest-common": ["update_policy.hpp", "update_notice.hpp", "update_notice.cpp"],
     "quest-map-compressor/vendor/bsquest-common": ["storage.cpp", "storage.hpp", "library_lock.cpp", "library_lock.hpp", "update_policy.hpp", "update_notice.hpp", "update_notice.cpp"],
     "quest-library-sync/vendor/bsquest-common": ["storage.cpp", "storage.hpp", "library_lock.cpp", "library_lock.hpp", "And64InlineHook.cpp", "update_policy.hpp", "update_notice.hpp", "update_notice.cpp"],
     "songcore-fast/vendor/bsquest-common": ["And64InlineHook.cpp", "hook_compatibility_arm64.cpp", "update_policy.hpp", "update_notice.hpp", "update_notice.cpp"],

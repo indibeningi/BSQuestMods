@@ -1,4 +1,4 @@
-"""Verify the nine current QMODs and index the unified binary directory."""
+"""Verify the eleven current QMODs and index the unified binary directory."""
 import hashlib,json,shutil,sys,zipfile
 from pathlib import Path
 sys.dont_write_bytecode=True
@@ -36,7 +36,7 @@ def main():
     for apk in sorted((ROOT/'dist/android').glob('*/*/*.apk')):
         sha=hashlib.sha256(apk.read_bytes()).hexdigest();apk.with_suffix('.apk.sha256').write_text(sha+'  '+apk.name+'\n')
         helpers.append(dict(apk=apk.relative_to(ROOT).as_posix(),sha256=sha))
-    if len(rows)!=9 or len(helpers)!=2:raise RuntimeError('Incomplete build set')
+    if len(rows)!=11 or len(helpers)!=2:raise RuntimeError('Incomplete build set')
     (ROOT/'dist/manifest.json').write_text(json.dumps(dict(mods=rows,helpers=helpers),indent=2),encoding='utf-8')
-    print('Verified nine QMODs and matching ARM64 libraries, two APKs and the PC compressor.')
+    print('Verified eleven QMODs and matching ARM64 libraries, two APKs and the PC compressor.')
 if __name__=='__main__':main()

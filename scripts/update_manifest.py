@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MODS = ['playlistcore-fast', 'quest-library-sync',
-        'quest-map-compressor', 'songcore-fast']
+        'quest-map-compressor', 'quest-warp', 'songcore-fast']
 GAMES = ['1.40.8', '1.45.3']
 VERSION = re.compile(r'[0-9][0-9A-Za-z.+-]{0,31}')
 

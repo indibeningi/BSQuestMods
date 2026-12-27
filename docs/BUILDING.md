@@ -8,6 +8,7 @@
 - `python -m pip install cmake ninja`
 - Android NDK r27 (Beat Saber 1.40.8) and r29 (1.45.3).
 - Visual Studio C++ tools for the PC tests.
+- Rust with `rustup target add aarch64-linux-android`, only for Quest WARP.
 - Android SDK build-tools 36.0.0, platform 36 and a JDK, only for the optional companion APKs.
 
 ## Build everything
@@ -34,6 +35,10 @@ python quest-map-compressor/scripts/build.py --quest --game-version 1.40.8
 
 ```powershell
 python quest-library-sync/scripts/build.py --quest 1.40.8
+```
+
+```powershell
+python quest-warp/scripts/build.py --quest 1.40.8
 ```
 
 QPM checks `ANDROID_NDK_HOME` against the profile: point it at r29 when building 1.45.3.

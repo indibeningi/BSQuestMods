@@ -7,7 +7,7 @@
 ## Steps
 
 1. **Prepare the game (first time only).** Enable developer mode ([BSMG guide](https://bsmg.wiki/quest-modding)), connect the Quest by cable to a PC or Android phone with Chrome or Edge, open [Mods Before Friday](https://mbf.bsquest.xyz/), press **Connect to Quest** and then **Mod the app**. Skip this if you already use mods.
-2. **Download** the `.qmod` files for your game version. Do not unzip them. You do not need all four.
+2. **Download** the `.qmod` files for your game version. Do not unzip them. You do not need all five.
 3. Close Beat Saber. In Mods Before Friday open **Add Mods → Upload Files** and upload **one file at a time**, in the table order.
 4. Wait for the green **Successfully downloaded and installed** after each one. Missing dependencies download by themselves.
 5. In **Your Mods** check they are enabled, then start the game.
@@ -24,6 +24,7 @@ Mods Before Friday shows it when you connect an unmodded game. On a modded one, 
 | 2 | **PlaylistCore Fast** 1.6.3 | Loads playlists faster. **Replaces** PlaylistCore | [⬇ PlaylistCoreFast-1.6.3-BS1.40.8.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.40.8/PlaylistCoreFast-1.6.3-BS1.40.8.qmod) |
 | 3 | **Quest Map Compressor** 0.9.1 | Frees storage by recompressing maps. Needs SongCore Fast | [⬇ QuestMapCompressor-0.9.1-BS-1.40.8.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.40.8/QuestMapCompressor-0.9.1-BS-1.40.8.qmod) |
 | 4 | **Quest Library Sync** 0.6.0 | Updates playlists and downloads new maps | [⬇ QuestLibrarySync-0.6.0-BS-1.40.8.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.40.8/QuestLibrarySync-0.6.0-BS-1.40.8.qmod) |
+| 5 | **Quest WARP** 0.1.0 | Goes through Cloudflare WARP on networks that block addresses. [Register once](../quest-warp/README.md) | [⬇ QuestWarp-0.1.0-BS-1.40.8.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.40.8/QuestWarp-0.1.0-BS-1.40.8.qmod) |
 
 Originals for going back: [PlaylistCore 1.5.5](https://github.com/Metalit/PlaylistCore/releases/download/v1.5.5/PlaylistCore.qmod) and then [SongCore 1.1.26](https://github.com/raineaeternal/Quest-SongCore/releases/download/v1.1.26/SongCore.qmod).
 
@@ -35,6 +36,7 @@ Originals for going back: [PlaylistCore 1.5.5](https://github.com/Metalit/Playli
 | 2 | **PlaylistCore Fast** 1.8.3 | Loads playlists faster. **Replaces** PlaylistCore | [⬇ PlaylistCoreFast-1.8.3-BS1.45.3.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.45.3/PlaylistCoreFast-1.8.3-BS1.45.3.qmod) |
 | 3 | **Quest Map Compressor** 0.9.1 | Frees storage by recompressing maps. Needs SongCore Fast | [⬇ QuestMapCompressor-0.9.1-BS-1.45.3.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.45.3/QuestMapCompressor-0.9.1-BS-1.45.3.qmod) |
 | 4 | **Quest Library Sync** 0.6.0 | Updates playlists and downloads new maps | [⬇ QuestLibrarySync-0.6.0-BS-1.45.3.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.45.3/QuestLibrarySync-0.6.0-BS-1.45.3.qmod) |
+| 5 | **Quest WARP** 0.1.0 | Goes through Cloudflare WARP on networks that block addresses. [Register once](../quest-warp/README.md) | [⬇ QuestWarp-0.1.0-BS-1.45.3.qmod](https://github.com/indibeningi/BSQuestMods/releases/download/bs-1.45.3/QuestWarp-0.1.0-BS-1.45.3.qmod) |
 
 Originals for going back: [PlaylistCore 1.7.3](https://github.com/Metalit/PlaylistCore/releases/download/v1.7.3/PlaylistCore.qmod) and then [SongCore 1.3.7](https://github.com/raineaeternal/Quest-SongCore/releases/download/v1.3.7/SongCore.qmod).
 

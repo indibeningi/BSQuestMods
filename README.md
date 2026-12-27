@@ -19,6 +19,7 @@ Step by step, with direct links: **[install guide](docs/INSTALL.md)**.
 | **PlaylistCore Fast** | Replaces PlaylistCore: does not process unchanged playlists again | [Manual](docs/mods/PLAYLISTCORE-FAST.md) |
 | **Quest Map Compressor** | Frees storage: recompresses audio to Opus, compresses notes and lights, shrinks large covers, and has a streaming mode that downloads songs from BeatSaver when played. Originals can be restored | [Manual](docs/mods/MAP-COMPRESSOR.md) |
 | **Quest Library Sync** | Syncs playlists, downloads missing maps and updates published versions | [Manual](docs/mods/LIBRARY-SYNC.md) |
+| **Quest WARP** | Sends the game's connections through Cloudflare WARP, from inside the game, for networks that block addresses. TCP only: multiplayer goes direct | [Manual](quest-warp/README.md) |
 
 Each package works **only on its exact game version**. The Fast mods use the `songcore` and `playlistcore` identifiers: they **replace** the originals, they are not installed next to them.
 
@@ -40,6 +41,7 @@ Nothing is downloaded or installed. The request reaches GitHub, which sees your 
 | SongCore Fast | 1.1.41 | 1.3.14 | 1.1.41 / 1.3.14 |
 | PlaylistCore Fast | 1.6.3 | 1.8.3 | 1.6.3 / 1.8.3 |
 | Quest Library Sync | 0.6.0 | 0.6.0 | 0.6.0 / 0.6.0 |
+| Quest WARP | 0.1.0 | 0.1.0 | 0.1.0 / 0.1.0 |
 <!-- MOD-INVENTORY:END -->
 
 Numbers come from the project files and do not certify headset testing.
@@ -56,7 +58,7 @@ See the [build guide](docs/BUILDING.md).
 
 | Folder | Contents |
 | --- | --- |
-| `quest-map-compressor`, `songcore-fast`, `playlistcore-fast`, `quest-library-sync` | One project per mod |
+| `quest-map-compressor`, `songcore-fast`, `playlistcore-fast`, `quest-library-sync`, `quest-warp` | One project per mod |
 | `common` | Shared code; `python scripts/sync_common.py` copies it into each project |
 | `scripts` | Build, USB install, inventory and update manifest |
 | `tests`, `docs` | Shared tests and documentation |
@@ -65,7 +67,7 @@ See the [build guide](docs/BUILDING.md).
 
 - **SongCore Fast** derives from [SongCore](https://github.com/raineaeternal/Quest-SongCore) by Raine and RedBrumbler (MIT).
 - **PlaylistCore Fast** derives from [PlaylistCore](https://github.com/Metalit/PlaylistCore) by Metalit and darknight1050 (GPL-3.0).
-- Quest Map Compressor and Quest Library Sync are by indibeningi and do **not declare a licence** yet.
+- Quest Map Compressor, Quest Library Sync and Quest WARP are by indibeningi and do **not declare a licence** yet.
 - The starting commit of each fork is recorded in its `UPSTREAM.json`.
 - Libraries included in each package keep their own notices.
 
