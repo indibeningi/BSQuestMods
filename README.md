@@ -20,6 +20,7 @@ Step by step, with direct links: **[install guide](docs/INSTALL.md)**.
 | **Quest Map Compressor** | Frees storage: recompresses audio to Opus, compresses notes and lights, shrinks large covers, and has a streaming mode that downloads songs from BeatSaver when played. Originals can be restored | [Manual](docs/mods/MAP-COMPRESSOR.md) |
 | **Quest Library Sync** | Syncs playlists, downloads missing maps and updates published versions | [Manual](docs/mods/LIBRARY-SYNC.md) |
 | **Quest WARP** | Sends the game's connections through Cloudflare WARP, from inside the game, for networks that block addresses. TCP only: multiplayer goes direct | [Manual](quest-warp/README.md) |
+| **Quest Broadcast** (early build, 1.40.8 only) | Streams the game live to YouTube or any RTMP(S) server from the headset, with chat and map requests | [Manual](quest-broadcast/README.md) |
 
 Each package works **only on its exact game version**. The Fast mods use the `songcore` and `playlistcore` identifiers: they **replace** the originals, they are not installed next to them.
 
@@ -58,7 +59,7 @@ See the [build guide](docs/BUILDING.md).
 
 | Folder | Contents |
 | --- | --- |
-| `quest-map-compressor`, `songcore-fast`, `playlistcore-fast`, `quest-library-sync`, `quest-warp` | One project per mod |
+| `quest-map-compressor`, `songcore-fast`, `playlistcore-fast`, `quest-library-sync`, `quest-warp`, `quest-broadcast` | One project per mod |
 | `common` | Shared code; `python scripts/sync_common.py` copies it into each project |
 | `scripts` | Build, USB install, inventory and update manifest |
 | `tests`, `docs` | Shared tests and documentation |
@@ -67,7 +68,7 @@ See the [build guide](docs/BUILDING.md).
 
 - **SongCore Fast** derives from [SongCore](https://github.com/raineaeternal/Quest-SongCore) by Raine and RedBrumbler (MIT).
 - **PlaylistCore Fast** derives from [PlaylistCore](https://github.com/Metalit/PlaylistCore) by Metalit and darknight1050 (GPL-3.0).
-- Quest Map Compressor, Quest Library Sync and Quest WARP are by indibeningi and do **not declare a licence** yet.
+- Quest Map Compressor, Quest Library Sync, Quest WARP and Quest Broadcast are by indibeningi and do **not declare a licence** yet.
 - The starting commit of each fork is recorded in its `UPSTREAM.json`.
 - Libraries included in each package keep their own notices.
 

@@ -1,0 +1,23 @@
+{
+  "_QPVersion": "0.1.1",
+  "name": "Quest Broadcast",
+  "id": "quest-broadcast",
+  "author": "indibeningi",
+  "version": "${version}",
+  "modloader": "Scotland2",
+  "packageId": "com.beatgames.beatsaber",
+  "packageVersion": "1.40.8_7379",
+  "description": "Streams Beat Saber live from the headset to YouTube or any RTMP(S) server, with game audio. HEVC when the server accepts it. Off until you set up a destination.",
+  "dependencies": [
+    {
+      "version": "=1.6.2",
+      "id": "metacore",
+      "downloadIfMissing": "https://github.com/Metalit/MetaCore/releases/download/v1.6.2/MetaCore.qmod"
+    }
+  ],
+  "lateModFiles": [
+    "libquest-broadcast.so"
+  ],
+  "libraryFiles": [],
+  "fileCopies": []
+}
