@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Broadcast: privacy policy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<p><a href="./">← Quest Broadcast</a></p>
+<h1>Privacy policy</h1>
+<p>Last updated: 27 December 2026.</p>
+<p>Quest Broadcast is a mod that runs on your headset. It uses <b>YouTube API Services</b>. By signing in with YouTube you also accept the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. Google's handling of your data is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+
+<h2>What the mod reads and writes in your Google account</h2>
+<p>With your permission (<code>https://www.googleapis.com/auth/youtube</code>) the mod:</p>
+<ul>
+<li>creates and binds live broadcasts and one reusable video stream, with the title, description and visibility you chose;</li>
+<li>lists your own broadcasts to continue one that is still open;</li>
+<li>reads the live chat of your broadcast to show it in the game.</li>
+</ul>
+<p>It uses this data only to do those things, on your headset. It is never sold, never used for advertising and never used to train models. The developer does not receive your videos, chat or channel data.</p>
+
+<h2>What stays on your headset</h2>
+<p>The sign-in token, the identifier of your video stream and, if you use one, your stream key are kept in the game's private folder. <i>Sign out</i> removes the sign-in; uninstalling the game removes everything.</p>
+
+<h2>The sign-in server</h2>
+<p>Unless you set up your own Google project, the sign-in code and the token renewals go through a small server run by the developer, which adds the application's credentials and passes each request to Google. Your token therefore <b>passes through</b> that server. It does not store tokens, write them to any log or use them for anything else. To limit abuse it counts requests per IP address in memory for one minute. The network provider in front of the server may keep ordinary connection logs, such as IP address and time. <a href="https://github.com/indibeningi/BSQuestMods/tree/main/quest-broadcast/server">The server's source code is public.</a> Your video and chat never go through it.</p>
+
+<h2>Other services the mod contacts</h2>
+<ul>
+<li><b>GitHub</b>: to find the address of the sign-in server.</li>
+<li><b>YouTube</b>: to send the stream and to read public chat pages.</li>
+<li><b>Google Translate's voice service</b>: only if reading the chat aloud is on; the text of each message read is sent to it. You can turn it off in <i>Voice</i>.</li>
+<li><b>BeatSaver</b>: only for map requests, to look up and download maps.</li>
+</ul>
+<p>Each of them sees your IP address, as with any connection.</p>
+
+<h2>Deleting your data and revoking access</h2>
+<p>Press <i>Sign out</i> in the mod, and remove access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. There is nothing to delete on the developer's side, because nothing is stored there.</p>
+
+<h2>Contact and changes</h2>
+<p>Questions go to the <a href="https://github.com/indibeningi/BSQuestMods/issues">project's issue tracker</a> (do not post tokens or keys there). Changes to this policy are published on this page.</p>
+</main>
+</body>
+</html>
