@@ -140,7 +140,7 @@ enum Upstream {
 
 async fn upstream(target: SocketAddr, route: &Route) -> Result<Upstream, String> {
     let reason = match route.tunnel() {
-        Some(tunnel) => match tunnel.connect(target).await {
+        Some(tunnel) => match tunnel.connect(target, route.fallback.load(Relaxed)).await {
             Ok((send, recv)) => return Ok(Upstream::Warp(send, recv)),
             Err(error @ TunnelError::Unavailable(_)) | Err(error @ TunnelError::Refused(_)) => error.to_string(),
         },

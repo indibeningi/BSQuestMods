@@ -94,11 +94,12 @@ impl Tunnel {
     }
 
     /// Opens a TCP connection from Cloudflare to `target`. What is sent and received goes in DATA frames.
-    pub async fn connect(&self, target: SocketAddr) -> Result<(SendStream, RecvStream), TunnelError> {
+    /// `may_skip`: the caller has another way out, so after a failure it does not wait for a reconnection.
+    pub async fn connect(self: &Arc<Self>, target: SocketAddr, may_skip: bool) -> Result<(SendStream, RecvStream), TunnelError> {
         let authority = target.to_string();
         let mut reason = String::new();
         for _ in 0..2 {
-            let session = self.session().await?;
+            let session = self.session(may_skip).await?;
             let heard = session.connection.stats().udp_rx.datagrams;
             match timeout(STREAM_TIMEOUT, open(&session.connection, &authority)).await {
                 Ok(Ok(streams)) => return Ok(streams),
@@ -129,7 +130,7 @@ impl Tunnel {
         }
     }
 
-    async fn session(&self) -> Result<Arc<Session>, TunnelError> {
+    async fn session(self: &Arc<Self>, may_skip: bool) -> Result<Arc<Session>, TunnelError> {
         let mut state = self.state.lock().await;
         if let Some(session) = &state.session {
             if session.connection.close_reason().is_none() {
@@ -138,22 +139,49 @@ impl Tunnel {
             state.session = None;
         }
         if let Some((until, reason)) = &state.down {
+            let reason = reason.clone();
             if Instant::now() < *until {
-                return Err(TunnelError::Unavailable(reason.clone()));
+                return Err(TunnelError::Unavailable(reason));
+            }
+            if may_skip {
+                // Postponed before the lock is released: one retry at a time.
+                state.down = Some((Instant::now() + DOWN_FOR, reason.clone()));
+                tokio::spawn(self.clone().revive());
+                return Err(TunnelError::Unavailable(reason));
             }
         }
+        let attempt = self.attempt().await;
+        Self::settle(&mut state, attempt)
+    }
+
+    // The retry no connection waits for: it does not hold the lock while it connects.
+    async fn revive(self: Arc<Self>) {
+        let attempt = self.attempt().await;
+        let mut state = self.state.lock().await;
+        if state.session.is_none() {
+            let _ = Self::settle(&mut state, attempt);
+        }
+    }
+
+    async fn attempt(&self) -> Result<Session, String> {
         let started = Instant::now();
         let attempt = timeout(SESSION_TIMEOUT, self.race()).await.unwrap_or_else(|_| Err("no server answered in time".into()));
+        match &attempt {
+            Ok(session) => info!("Connected to WARP at {} in {} ms", session.server, started.elapsed().as_millis()),
+            Err(reason) => warning!("Cannot connect to WARP: {reason}"),
+        }
+        attempt
+    }
+
+    fn settle(state: &mut State, attempt: Result<Session, String>) -> Result<Arc<Session>, TunnelError> {
         match attempt {
             Ok(session) => {
-                info!("Connected to WARP at {} in {} ms", session.server, started.elapsed().as_millis());
                 let session = Arc::new(session);
                 state.session = Some(session.clone());
                 state.down = None;
                 Ok(session)
             }
             Err(reason) => {
-                warning!("Cannot connect to WARP: {reason}");
                 state.down = Some((Instant::now() + DOWN_FOR, reason.clone()));
                 Err(TunnelError::Unavailable(reason))
             }

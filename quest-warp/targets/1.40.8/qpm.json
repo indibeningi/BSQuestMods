@@ -1,12 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "sharedDir": "shared",
   "dependenciesDir": "extern",
   "info": {
     "name": "Quest WARP",
     "id": "quest-warp",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "additionalData": {
       "overrideSoName": "libquest-warp.so"
     }

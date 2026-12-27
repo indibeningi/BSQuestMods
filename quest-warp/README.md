@@ -42,7 +42,9 @@ Settings are saved next to `device.json`. The log is in logcat under the tag `Qu
 - WARP uses UDP towards `162.159.198.x`. If the network blocks that too, the mod cannot help.
 - It is a third-party, undocumented service: Cloudflare can change it without notice.
 - A connection that fails appears to succeed and is then cut.
-- Not yet tested during a real ISP block, and the **Accept and register** button has not been tested on a headset against the live service.
+- When WARP stops answering, the first connection waits up to 8 seconds. With direct fallback on, the ones after it do not wait while the mod retries in the background.
+- Some speed test servers now and then never answer through WARP; a second client built on another QUIC library saw the same. It did not happen with BeatSaver, BeatLeader, ScoreSaber or GitHub.
+- Tested on a Quest 2 with 1.40.8: registration from the menu, the game's requests, a Wi-Fi drop and a frozen process. Not yet tested during a real ISP block, and 1.45.3 has not been tried in a headset.
 
 ## Build and test
 

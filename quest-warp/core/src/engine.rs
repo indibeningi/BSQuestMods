@@ -204,7 +204,7 @@ impl Engine {
 }
 
 /// `warp=on colo=… ip=…` as seen from the other end of the tunnel.
-pub async fn trace(tunnel: &Tunnel) -> Result<String, String> {
+pub async fn trace(tunnel: &Arc<Tunnel>) -> Result<String, String> {
     const HOST: &str = "www.cloudflare.com";
     let addresses: Vec<_> = lookup_host((HOST, 443)).await.map_err(|error| error.to_string())?.collect();
     let address = addresses
@@ -212,7 +212,7 @@ pub async fn trace(tunnel: &Tunnel) -> Result<String, String> {
         .find(|address| address.is_ipv4())
         .or(addresses.first())
         .ok_or("the name did not resolve")?;
-    let (send, recv) = tunnel.connect(*address).await.map_err(|error| error.to_string())?;
+    let (send, recv) = tunnel.connect(*address, false).await.map_err(|error| error.to_string())?;
     let (ours, mut theirs) = tokio::io::duplex(64 * 1024);
     let pumping = tokio::spawn(async move { relay::pump(&mut theirs, send, recv, &Stats::default()).await });
     let response = http::request(ours, HOST, "GET", "/cdn-cgi/trace", &[("User-Agent", "warp-client/1.0")], &[]).await;
