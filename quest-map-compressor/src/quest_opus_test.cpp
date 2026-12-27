@@ -57,7 +57,7 @@ void pollTask(const std::shared_ptr<Test>& test, unsigned handle) {
         if (test->cancelled || test->finished) { if (clip) UnityEngine::Object::Destroy(clip); return; }
         if (!clip || !test->host || !test->host->get_activeInHierarchy()) {
             if (clip) UnityEngine::Object::Destroy(clip);
-            test->finish("Prueba cancelada."); return;
+            test->finish("Test cancelled."); return;
         }
         test->clip = clip;
         test->source = test->host->AddComponent<UnityEngine::AudioSource*>();
@@ -69,7 +69,7 @@ void pollTask(const std::shared_ptr<Test>& test, unsigned handle) {
         test->report["status"] = "playing"; test->report["unity_samples"] = clip->get_samples();
         test->report["unity_frequency"] = clip->get_frequency(); test->report["preview_start_seconds"] = start;
         test->save();
-        test->progress("Opus cargado. Reproduciendo 30 s:\n" + test->report.value("map", std::string("")));
+        test->progress("Opus loaded. Playing 30 s:\n" + test->report.value("map", std::string("")));
         BSML::MainThreadScheduler::ScheduleAfterTime(1.f, [test] {
             if (test->finished) return;
             const bool playing = test->source && test->source->get_isPlaying();
@@ -79,11 +79,11 @@ void pollTask(const std::shared_ptr<Test>& test, unsigned handle) {
         BSML::MainThreadScheduler::ScheduleAfterTime(30.f, [test] {
             if (test->finished) return;
             test->report["status"] = "completed";
-            test->finish("Prueba Opus completada. Original intacto.");
+            test->finish("Opus test completed. Original untouched.");
         });
     } catch (const std::exception& e) {
         test->report["status"] = "error"; test->report["error"] = e.what();
-        test->finish(std::string("Prueba Opus: ") + e.what());
+        test->finish(std::string("Opus test: ") + e.what());
     }
 }
 }
@@ -99,7 +99,7 @@ void beginOpusTest(UnityEngine::GameObject* host, const fs::path& maps, const fs
         catch (const std::exception& e) { error = e.what(); }
         BSML::MainThreadScheduler::Schedule([test, sample, bitrate, error] {
             if (test->finished) return;
-            if (!error.empty() || test->cancelled) { test->report["status"] = "error"; test->finish(error.empty() ? "Prueba cancelada." : error); return; }
+            if (!error.empty() || test->cancelled) { test->report["status"] = "error"; test->finish(error.empty() ? "Test cancelled." : error); return; }
             test->report = {{"map", sample.name}, {"original_path", sample.source.string()}, {"test_path", sample.output.string()},
                             {"bitrate_kbps", bitrate}, {"original_bytes", sample.originalBytes}, {"opus_bytes", sample.opusBytes},
                             {"duration_seconds", sample.opusInfo.seconds}, {"original_unchanged", true}, {"status", "loading"}};
@@ -116,6 +116,6 @@ void beginOpusTest(UnityEngine::GameObject* host, const fs::path& maps, const fs
 void stopOpusTest() {
     if (!active || active->finished) return;
     active->cancelled = true; active->report["status"] = "stopped";
-    active->finish("Prueba Opus detenida. Original intacto.");
+    active->finish("Opus test stopped. Original untouched.");
 }
 }

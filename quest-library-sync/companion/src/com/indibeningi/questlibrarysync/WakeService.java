@@ -22,7 +22,7 @@ public final class WakeService extends Service {
         PendingIntent pending = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "sync")
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Library Sync actualizando")
+            .setContentTitle("Library Sync updating")
             .setContentText("CPU kept awake while Beat Saber updates. Released when done.")
             .setOngoing(true).addAction(new Notification.Action.Builder(null, "Stop protection", pending).build()).build();
         startForeground(1042, notification);

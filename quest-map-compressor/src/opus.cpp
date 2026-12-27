@@ -232,7 +232,7 @@ OpusTestSample prepareOpusTest(const fs::path& mapsRoot, const fs::path& output,
         } catch (...) { continue; }
         sample.output = destination; sample.originalBytes = fs::file_size(sample.source);
         const auto sourceStamp = fs::last_write_time(sample.source);
-        if (progress) progress("Recodificando copia: " + sample.name);
+        if (progress) progress("Re-encoding copy: " + sample.name);
         fs::create_directories(destination.parent_path());
         check(fs::space(destination.parent_path()).available > 64ULL * 1024 * 1024 + sample.originalBytes, "Insufficient free space for Opus test");
         const fs::path temporary = destination.string() + ".partial";
