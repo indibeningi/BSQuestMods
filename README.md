@@ -24,6 +24,10 @@ Step by step, with direct links: **[install guide](docs/INSTALL.md)**.
 
 Each package works **only on its exact game version**. The Fast mods use the `songcore` and `playlistcore` identifiers: they **replace** the originals, they are not installed next to them.
 
+## Temporary JDFixer fix (unofficial)
+
+For 1.40.8 only: an [unofficial temporary build of JDFixer](https://github.com/indibeningi/BSQuestMods/releases/tag/jdfixer-3.4.0-tempfix.pr11) with a crash fix that is [waiting for review](https://github.com/Metalit/QuestJDFixer/pull/11) by its author. Go back to the [official JDFixer](https://github.com/Metalit/QuestJDFixer/releases) once it includes the fix.
+
 ## Update notice
 
 On reaching the main menu, the mods read the public [`updates.txt`](updates.txt) once. If a newer version of an installed mod exists, a single dialog lists them all:
