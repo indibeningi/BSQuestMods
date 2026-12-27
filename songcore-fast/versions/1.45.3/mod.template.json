@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Lauriethefish/QuestPatcher.QMod/main/QuestPatcher.QMod/Resources/qmod.schema.json",
+  "_QPVersion": "0.1.1",
+  "name": "SongCore Fast (release candidate)",
+  "id": "songcore",
+  "author": "Raine & RedBrumbler; performance fork by indibeningi",
+  "version": "${version}",
+  "packageId": "com.beatgames.beatsaber",
+  "packageVersion": "1.45.3_30054",
+  "coverImage": "cover.jpg",
+  "description": "Faster map catalog and incremental playlists. ABI-specific release candidate; see PRODUCTION.md for verification status.",
+  "dependencies": [],
+  "lateModFiles": [
+    "${binary}"
+  ],
+  "libraryFiles": [],
+  "fileCopies": [],
+  "modloader": "Scotland2"
+}

@@ -1,0 +1,58 @@
+#pragma once
+
+#include "beatsaber-hook/shared/api.hpp"
+
+#define NULL_CHECK(check, ret) CRASH_UNLESS(check); return ret;
+
+template <class T>
+struct SimpleSafePtr {
+    SimpleSafePtr() {};
+
+    SimpleSafePtr(T* instace) { internalWrapper = SimpleSafePtrWrapper::New(instace); }
+
+    SimpleSafePtr(SimpleSafePtr const&) = delete;
+
+    ~SimpleSafePtr() { i2c::functions::GC_free(internalWrapper); }
+
+    inline SimpleSafePtr<T>& operator=(T* other) {
+        if (!internalWrapper)
+            internalWrapper = SimpleSafePtrWrapper::New(other);
+        else
+            internalWrapper->internalPointer = other;
+        return *this;
+    }
+
+    T& operator*() { NULL_CHECK(internalWrapper, *internalWrapper->internalPointer); }
+
+    T const& operator*() const { NULL_CHECK(internalWrapper, *internalWrapper->internalPointer); }
+
+    T* const operator->() const { NULL_CHECK(internalWrapper, internalWrapper->internalPointer); }
+
+    operator T* const() const { NULL_CHECK(internalWrapper, internalWrapper->internalPointer); }
+
+    operator bool() const noexcept {
+        if (!internalWrapper)
+            return false;
+        return (bool) internalWrapper->internalPointer;
+    }
+
+   private:
+    struct SimpleSafePtrWrapper {
+        static SimpleSafePtrWrapper* New(T* instance) {
+            i2c::functions::initialize();
+            CRASH_UNLESS(i2c::functions::has_gc_funcs);
+            auto wrapper = (SimpleSafePtrWrapper*) i2c::functions::GarbageCollector_AllocateFixed(sizeof(SimpleSafePtrWrapper), nullptr);
+            CRASH_UNLESS(wrapper);
+            wrapper->internalPointer = instance;
+            return wrapper;
+        }
+
+        SimpleSafePtrWrapper() = delete;
+        ~SimpleSafePtrWrapper() = delete;
+
+        T* internalPointer;
+    };
+    SimpleSafePtrWrapper* internalWrapper = nullptr;
+};
+
+#undef NULL_CHECK

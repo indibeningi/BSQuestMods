@@ -1,0 +1,48 @@
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+struct PlayButtonsUpdater;
+struct Event {
+    using Callback = std::pair<void(PlayButtonsUpdater::*)(), PlayButtonsUpdater*>;
+    std::vector<Callback> callbacks;
+    void operator+=(Callback c) { if (std::find(callbacks.begin(),callbacks.end(),c)==callbacks.end()) callbacks.push_back(c); }
+    void operator-=(Callback c) { std::erase(callbacks,c); }
+    void invoke() { for(auto [fn,self]:callbacks) (self->*fn)(); }
+};
+struct Loader { Event SongsWillRefresh, SongsLoaded; bool AreSongsRefreshing=false; };
+struct PlayState { Event PlayButtonDisablingModsChanged; std::vector<int> PlayButtonDisablingModInfos; };
+struct Select { Event LevelWasSelected; };
+struct Detail { int actionButton=1,practiceButton=2; };
+struct Controller { Detail* _standardLevelDetailView; };
+bool IsPracticeButtonInteractable=true, IsPlayButtonInteractable=true;
+struct PlayButtonsUpdater {
+    Loader* _runtimeSongLoader; PlayState* _playButtonInteractable; Select* _levelSelect; Controller* _levelDetailViewController;
+    int _playButton{},_practiceButton{}, calls=0; bool _anyDisablingModInfos{},_isRefreshing{},alive=true;
+    void hit() { if(!alive) throw std::runtime_error("Callback invoked disposed controller"); ++calls; }
+    void SongsWillRefresh(){hit();_isRefreshing=true;}
+    void SongsLoaded(){hit();_isRefreshing=false;}
+    void HandleDisablingModInfosChanged(){hit();}
+    void HandleDisablingModInfosChanged(const std::vector<int>&){hit();}
+    void LevelWasSelected(){hit();}
+    void Initialize(); void Dispose();
+};
+@PLAY_LIFECYCLE_METHODS@
+int main(){
+    try {
+        Loader loader; PlayState state; Select select; Detail detail; Controller controller{&detail};
+        PlayButtonsUpdater old{&loader,&state,&select,&controller}; old.Initialize();
+        loader.SongsWillRefresh.invoke();loader.SongsLoaded.invoke();
+        if(old.calls!=3 || old._isRefreshing) throw std::runtime_error("Initial refresh failed");
+        old.Dispose();old.alive=false;
+        loader.SongsWillRefresh.invoke();loader.SongsLoaded.invoke();state.PlayButtonDisablingModsChanged.invoke();select.LevelWasSelected.invoke();
+        PlayButtonsUpdater next{&loader,&state,&select,&controller};next.Initialize();
+        loader.SongsWillRefresh.invoke();loader.SongsLoaded.invoke();
+        if(next.calls!=3 || next._isRefreshing || old.calls!=3) throw std::runtime_error("Reopened selection did not complete refresh cleanly");
+        next.Dispose();next.Dispose();next.alive=false;
+        loader.SongsWillRefresh.invoke();loader.SongsLoaded.invoke();
+        if(!loader.SongsLoaded.callbacks.empty() || !loader.SongsWillRefresh.callbacks.empty()) throw std::runtime_error("Leaked callbacks");
+        std::cout<<"Actual Initialize/Dispose methods: close, refresh, reopen, repeated dispose passed\n";return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
+}

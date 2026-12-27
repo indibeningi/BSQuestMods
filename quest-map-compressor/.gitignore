@@ -1,0 +1,13 @@
+.reference/
+.tools/
+build*/
+local-test/maps/
+local-test/archives/
+local-test/outputs/
+__pycache__/
+extern/
+qpm.shared.json
+qpm_defines.cmake
+extern.cmake
+*.qmod
+mod.json

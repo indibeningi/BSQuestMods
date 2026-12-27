@@ -1,0 +1,21 @@
+# Fails the build when libsongcore.so stops exporting a symbol listed in required-exports.txt.
+execute_process(COMMAND "${NM}" -D --defined-only "${LIBRARY}" OUTPUT_VARIABLE table RESULT_VARIABLE status)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "Could not read the symbols of ${LIBRARY}")
+endif()
+string(REPLACE "\n" ";" table "${table}")
+set(exported "")
+foreach(line IN LISTS table)
+    string(REGEX REPLACE "^.* " "" symbol "${line}")
+    list(APPEND exported "${symbol}")
+endforeach()
+file(STRINGS "${REQUIRED}" required REGEX "^[^#]")
+# Symbols only one game version has.
+list(APPEND required ${ALSO})
+list(REMOVE_ITEM required ${exported})
+if(required)
+    list(JOIN required "\n  " missing)
+    # Delete the library so the next build links and checks it again.
+    file(REMOVE "${LIBRARY}")
+    message(FATAL_ERROR "libsongcore.so no longer exports symbols other mods need:\n  ${missing}")
+endif()

@@ -1,0 +1,10 @@
+[
+  "include/FastLogPolicy.hpp",
+  "include/ImageHeader.hpp",
+  "include/LegacyMigration.hpp",
+  "include/SafeFile.hpp",
+  "vendor/bsquest-common/And64InlineHook.cpp",
+  "vendor/bsquest-common/update_policy.hpp",
+  "vendor/bsquest-common/update_notice.hpp",
+  "vendor/bsquest-common/update_notice.cpp"
+]

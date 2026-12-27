@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.indibeningi.questmapcompressor" android:versionCode="2" android:versionName="0.5.5">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="32" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <queries><package android:name="com.beatgames.beatsaber" /></queries>
+  <application android:label="Map Compressor Helper" android:allowBackup="false" android:hasCode="true">
+    <service android:name=".WakeService" android:exported="true" android:stopWithTask="false" />
+    <provider android:name=".StatusProvider" android:authorities="com.indibeningi.questmapcompressor.status" android:exported="false" android:grantUriPermissions="true" />
+    <activity android:name=".SetupActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+    </activity>
+  </application>
+</manifest>

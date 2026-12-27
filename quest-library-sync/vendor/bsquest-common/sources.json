@@ -1,0 +1,13 @@
+{
+  "source": "BSQuestMods/common",
+  "sha256": {
+    "storage.cpp": "2de3871827b415a2b32c3a51cdeef65f3156b3310959bf74d76d1aad4d1ffcfe",
+    "storage.hpp": "2d1d78fb7df65dff7f7b9bf530aabc2ed22b6e4b48c7daaca11b6d384b3a72ef",
+    "library_lock.cpp": "b34260f748ab507bb12cb388582b34910698d3067fe8bdd1f1df1f2205e479ae",
+    "library_lock.hpp": "7e82b096dba7492418a594ff38a448f67564a19e59cd56c0361c226ac4e6a8ca",
+    "And64InlineHook.cpp": "4328a07f5e8ec0c565d8158c07e3be048e01bd5f7d6b543447a73fcf90d75d1c",
+    "update_policy.hpp": "bacb621f0f819a1810e088d671b9b3e0166ca6ce19801dfb29b669460bb8f7c9",
+    "update_notice.hpp": "2923245f88cfca886bac6190549bc701d2b719e02751b345e755bf160e9cab2b",
+    "update_notice.cpp": "83be21c50e1dffb552d4edae6fa7143a031ece08988455f725a3ce64928a1d55"
+  }
+}

@@ -1,0 +1,23 @@
+# Generated or local only. Dependency locks (qpm.shared.json, *.cmake) are committed.
+.reference/
+.tools/
+build*/
+tests/evidence/**/*.log
+local-test/maps/
+local-test/archives/
+local-test/outputs/
+__pycache__/
+extern/
+extern
+*.qmod
+mod.json
+dist/
+.build/
+*.log
+*.so
+*.apk
+*.keystore
+*.jks
+
+# Original upstream history of the two Fast forks, kept locally (see UPSTREAM.json).
+.git-upstream/

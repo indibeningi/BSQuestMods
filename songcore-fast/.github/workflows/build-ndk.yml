@@ -1,0 +1,54 @@
+name: Verify Fast candidates
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        game: ['1.40.8', '1.45.3']
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y rapidjson-dev
+      - run: |
+          port=""
+          if [ "${{ matrix.game }}" = "1.45.3" ]; then port="${{ github.workspace }}/versions/1.45.3"; fi
+          cmake -S tests -B build-native-ci -DFAST_PORT_ROOT="$port" -DFAST_ENABLE_SANITIZERS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-native-ci --parallel 2
+          ctest --test-dir build-native-ci --output-on-failure --no-tests=error
+  android:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - game: '1.40.8'
+            package: '.'
+            ndk: r27c
+            option: '--ndk'
+          - game: '1.45.3'
+            package: 'versions/1.45.3'
+            ndk: r29
+            option: '--ndk-new'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'cmake>=3.31,<5' ninja
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: ${{ matrix.ndk }}
+      - uses: Fernthedev/qpm-action@v1
+        with:
+          package_path: ${{ matrix.package }}
+          restore: true
+          resolve_ndk: false
+          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: python scripts/build_fast.py --game-version ${{ matrix.game }} ${{ matrix.option }} '${{ steps.ndk.outputs.ndk-path }}' --jobs 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidates-BS${{ matrix.game }}
+          path: dist/${{ matrix.game }}/
+          if-no-files-found: error

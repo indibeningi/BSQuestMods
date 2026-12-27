@@ -1,0 +1,22 @@
+{
+  "_QPVersion": "0.1.1",
+  "name": "Quest Map Compressor",
+  "id": "quest-map-compressor",
+  "author": "indibeningi",
+  "version": "${version}",
+  "packageId": "com.beatgames.beatsaber",
+  "packageVersion": "1.40.8_7379",
+  "description": "Save storage with validated lossy audio compression, persistent jobs that resume after game restarts, optional automatic compression and reduced-rate processing during gameplay. Restore original audio progressively from BeatSaver with space checks. Beat Saber 1.40.8. Before uninstalling, press Restore originals in the mod menu: converted maps need this mod to play.",
+  "dependencies": [
+    {
+      "id": "songcore",
+      "version": ">=1.1.26 <1.2.0",
+      "downloadIfMissing": "https://github.com/raineaeternal/Quest-SongCore/releases/download/v1.1.26/SongCore.qmod"
+    }
+  ],
+  "lateModFiles": [
+    "libquest-map-compressor.so"
+  ],
+  "libraryFiles": [],
+  "fileCopies": []
+}

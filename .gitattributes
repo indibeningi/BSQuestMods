@@ -1,0 +1,2 @@
+# Keep bytes exactly as written: scripts/sync_common.py compares vendored copies by hash.
+* -text

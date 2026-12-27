@@ -1,0 +1,61 @@
+{
+  "version": "0.1.0",
+  "sharedDir": "shared",
+  "dependenciesDir": "extern",
+  "info": {
+    "name": "Quest Map Compressor",
+    "id": "quest-map-compressor",
+    "version": "0.9.1",
+    "url": null,
+    "additionalData": {
+      "overrideSoName": "libquest-map-compressor.so",
+      "cmake": true
+    }
+  },
+  "workspace": {
+    "qmodIncludeDirs": [
+      "build-release-quest",
+      "extern/libs"
+    ],
+    "qmodIncludeFiles": [
+      "build-release-quest/THIRD_PARTY_NOTICES.txt"
+    ],
+    "qmodOutput": "QuestMapCompressor-0.9.1-BS-1.40.8.qmod"
+  },
+  "dependencies": [
+    {
+      "id": "beatsaber-hook",
+      "versionRange": "^6.4.2",
+      "additionalData": {}
+    },
+    {
+      "id": "bs-cordl",
+      "versionRange": "^4008.0.0",
+      "additionalData": {}
+    },
+    {
+      "id": "bsml",
+      "versionRange": "^0.4.53",
+      "additionalData": {}
+    },
+    {
+      "id": "custom-types",
+      "versionRange": "^0.18.3",
+      "additionalData": {}
+    },
+    {
+      "id": "paper2_scotland2",
+      "versionRange": "^4.6.4",
+      "additionalData": {
+        "cmake": true
+      }
+    },
+    {
+      "id": "scotland2",
+      "versionRange": "^0.1.6",
+      "additionalData": {
+        "includeQmod": false
+      }
+    }
+  ]
+}
