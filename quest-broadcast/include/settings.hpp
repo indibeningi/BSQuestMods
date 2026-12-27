@@ -55,23 +55,30 @@ struct VideoSettings {
 enum class CameraMode { Headset, Smooth, Fixed };
 struct CameraSettings {
     CameraMode mode = CameraMode::Headset;
-    float fov = 80; // Vertical degrees, only for the mod's own cameras.
+    float fov = 90; // Vertical degrees, only for the mod's own cameras. 90, like Camera2 on PC.
     // Smooth: metres relative to the head. By default, a bit behind: the sabers are fully visible.
     float offsetX = 0, offsetY = 0.1f, offsetZ = -0.6f;
-    float smoothing = 0.5f; // 0: glued to the head; 1: very slow.
+    // Lag behind the head, in `smoothingDelay` seconds per unit; 0: glued to it.
+    float smoothing = 1; // Of the rotation.
+    float moveSmoothing = 0.3f; // Of the movement: less, so it does not fall behind when you dodge.
+    float tilt = 0; // Degrees: tilts the following camera upwards.
+    static constexpr float smoothingDelay = 0.35f, maxSmoothing = 3;
+    static constexpr float maxFov = 150; // Vertical; at 16:9 that is 163° wide. Beyond it the centre shrinks to nothing.
     bool level = true; // Level horizon even if you tilt your head.
     bool lookAtMe = false; // Both: always points at your head, wherever the camera is.
     // Fixed: metres and degrees relative to the centre of the play area.
     float x = 0.9f, y = 2.2f, z = -1.8f, pitch = 14, yaw = -14, roll = 0;
-    bool inGame = false; // Drawing the scene twice can cost frames: while playing, Headset is used.
+    bool inGame = true; // If frames are missing, CameraEffort draws less, with the same view.
     bool hidePanels = true; // The chat and the quick panel do not appear in the video.
 
     void sanitize() {
         const auto keep = [](float& value, float low, float high, float standard) { value = value >= low && value <= high ? value : standard; };
         const CameraSettings standard;
-        keep(fov, 20, 120, standard.fov);
+        keep(fov, 20, maxFov, standard.fov);
         keep(offsetX, -3, 3, standard.offsetX); keep(offsetY, -3, 3, standard.offsetY); keep(offsetZ, -3, 3, standard.offsetZ);
-        keep(smoothing, 0, 1, 0.5f);
+        keep(smoothing, 0, maxSmoothing, standard.smoothing);
+        keep(moveSmoothing, 0, maxSmoothing, standard.moveSmoothing);
+        keep(tilt, -30, 30, 0);
         keep(x, -10, 10, 0.9f); keep(y, -2, 10, 2.2f); keep(z, -10, 10, -1.8f);
         keep(pitch, -90, 90, 14); keep(yaw, -180, 180, -14); keep(roll, -180, 180, 0);
     }
@@ -106,8 +113,16 @@ struct ChatSettings {
 
 struct VoiceSettings {
     bool openMicrophone = false; // Start every stream with the microphone open.
-    float gain = 1.5f;
-    void sanitize() { gain = gain >= 0.2f && gain <= 6 ? gain : 1.5f; }
+    float gain = 2.5f;
+    float game = 1; // Volume of the game in the stream only. In the headset nothing changes.
+    bool duck = true; // Lowers the game while you speak.
+    float duckAmount = 0.6f; // How much: 1 silences it.
+    void sanitize() {
+        const VoiceSettings standard;
+        gain = gain >= 0.2f && gain <= 6 ? gain : standard.gain;
+        game = game >= 0 && game <= 1.5f ? game : standard.game;
+        duckAmount = duckAmount >= 0 && duckAmount <= 1 ? duckAmount : standard.duckAmount;
+    }
 };
 
 struct SpeechSettings {
@@ -150,7 +165,7 @@ struct QuickSettings {
 };
 
 struct Settings {
-    static constexpr int current = 4;
+    static constexpr int current = 7;
     int version = current;
     static constexpr int maxAudioKbps = 384; // The highest YouTube mentions for AAC.
     Destination destination = Destination::YouTube;
@@ -209,6 +224,12 @@ struct Settings {
             chat.hideCommands = true;
             audioKbps = standard.audioKbps;
         }
+        if (version < 5) {
+            renew(camera.fov, 80.f, standard.camera.fov);
+            renew(camera.smoothing, 0.5f, standard.camera.smoothing);
+            renew(camera.inGame, false, standard.camera.inGame);
+        }
+        if (version < 7) renew(voice.gain, 1.5f, standard.voice.gain); // The music covered the voice.
         version = current;
     }
 };

@@ -3,6 +3,8 @@
 Streams Beat Saber **1.40.8** live from a Meta Quest, with the game sound and without a PC. To YouTube with your account, or to any RTMP(S) server with a stream key.
 
 > **Status: early build.** The logic, video format and upload are tested on PC, and capture and streaming were tried on a Quest 2. Signing in from the headset and long sessions have **not** been verified in the game. Start with a private broadcast.
+>
+> **New in 0.1.0-dev.2, tested on PC only:** the reworked smooth camera, the camera getting lighter instead of turning off when frames drop, the volume settings and lowering the game while you speak. Not yet tried in a real game or with a real microphone.
 
 Home page: <https://indibeningi.github.io/BSQuestMods/> · [Privacy policy](https://indibeningi.github.io/BSQuestMods/privacy.html)
 
@@ -45,13 +47,35 @@ In the main menu, **Quest Broadcast**: *Start*, or enable *Start by itself when 
 | --- | --- |
 | Live | Start, destination, visibility, sign-in, automatic start |
 | Video | Preset (480p30, 720p30, 720p60), codec, bitrate. Only hardware encoders are offered |
-| Camera | What you see, a smoothed camera behind you, or a fixed point in the room |
+| Camera | What you see, a smooth first person camera, or a fixed point in the room |
 | Chat | Live chat floating in the game; move it with the grip button |
-| Voice | Microphone and reading the chat aloud |
+| Voice | Microphone, volumes, lowering the game while you speak, and reading the chat aloud |
 | Requests | `!bsr <code>` map requests; nothing downloads until you accept it |
 | Title | Title and description. Variables: `{day} {date} {time} {month} {year} {session} {break}` |
 
-While playing only your own view is streamed (unless you allow otherwise), and there are no downloads or previews: the game comes first.
+While playing there are no downloads or previews: the game comes first.
+
+### Camera
+
+| View | What the audience sees | Cost |
+| --- | --- | --- |
+| What you see (default) | Your left eye, with field of view, tilt and stabiliser. About 55° vertical at most on Quest 2 | Almost none |
+| Smooth camera | A first person like Camera2's on PC: its own field of view (90° vertical by default, up to 150°), with turning and movement smoothed separately, and a tilt | Draws the scene again |
+| Fixed camera | A point in the room, set in metres and degrees or placed where you are | Draws the scene again |
+
+The smooth and fixed views are also used while playing; turn off *Use this view while playing too* to stream "What you see" in levels. If frames are missing for three seconds in a row, the mod's camera draws less until the level ends (30 fps first, then a smaller picture without antialiasing) and keeps the same view.
+
+### Volumes
+
+On the *Voice* page. *Game*, *Your voice* and *Lower the game when I speak* only change the stream, not what you hear, and apply right away. *Chat voice* also changes what you hear.
+
+| Setting | Out of the box |
+| --- | --- |
+| *Game*: music and hits, from 0 to 1.5 | 1 |
+| *Your voice*: microphone gain, from 0.2 to 6 | 2.5 |
+| *Lower the game when I speak*, and *How much* | On, 0.6 (the game stays at 40 %) |
+
+The microphone starts muted unless you enable *Start with the mic open*.
 
 Things that send data elsewhere: reading the chat aloud sends each message read to Google Translate's voice service; map requests use BeatSaver. The YouTube chat is read through YouTube's web page, which is not a documented API and can change.
 

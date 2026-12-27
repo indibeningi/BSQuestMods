@@ -107,13 +107,14 @@ void Broadcaster::onAudio(const float* samples, int count, int channels) noexcep
     Sound block;
     constexpr int capacity = static_cast<int>(std::tuple_size_v<decltype(block.samples)>) / 2;
     const int right = channels > 1 ? 1 : 0;
+    const float volume = gameVolume_;
     for (int frame = 0, total = count / channels; frame < total; frame += block.frames) {
         block.ns = arrived + frame * 1'000'000'000LL / options_.audioHz;
         block.frames = std::min(capacity, total - frame);
         for (int i = 0; i < block.frames; ++i) {
             const auto* sample = samples + static_cast<std::ptrdiff_t>(frame + i) * channels;
-            block.samples[2 * i] = static_cast<std::int16_t>(std::clamp(sample[0], -1.f, 1.f) * 32767);
-            block.samples[2 * i + 1] = static_cast<std::int16_t>(std::clamp(sample[right], -1.f, 1.f) * 32767);
+            block.samples[2 * i] = gameSample(sample[0], volume);
+            block.samples[2 * i + 1] = gameSample(sample[right], volume);
         }
         if (!sounds_.push(block)) ++stats_.lostSounds;
     }
@@ -277,14 +278,23 @@ void Broadcaster::sound() {
     AudioEncoder encoder;
     if (!encoder.open(options_.audioHz, options_.audioKbps)) return report(State::Live, "The stream has no sound: there is no AAC encoder");
     AudioClock clock(options_.audioHz);
+    Ducker ducker;
     listening_ = true;
     bool working = true;
     while (working && !written_) {
         if (!soundSignal_.try_acquire_for(50ms)) continue;
         while (auto block = sounds_.pop()) {
-            for (auto* voice : options_.voices) if (voice) voice->mix({block->samples.data(), static_cast<std::size_t>(block->frames) * 2});
+            const std::span<std::int16_t> game{block->samples.data(), static_cast<std::size_t>(block->frames) * 2};
+            const auto [microphone, reading] = options_.voices;
+            if (microphone) {
+                std::array<std::int16_t, std::tuple_size_v<decltype(block->samples)>> own{};
+                const auto voice = std::span(own).first(game.size());
+                microphone->mix(voice);
+                ducker.mix(game, voice, static_cast<float>(block->frames) / static_cast<float>(options_.audioHz), speaking_);
+            }
+            if (reading) reading->mix(game);
             const auto us = clock.stamp(block->ns, block->frames) / 1000;
-            working = working && encoder.encode({block->samples.data(), static_cast<std::size_t>(block->frames) * 2}, us, [&](bool header, std::int64_t at, flv::Bytes&& body) {
+            working = working && encoder.encode(game, us, [&](bool header, std::int64_t at, flv::Bytes&& body) {
                 if (header) headers_[static_cast<std::size_t>(Packet::Kind::Audio)] = std::move(body);
                 else queue_->push({Packet::Kind::Audio, true, milliseconds(at), std::move(body)});
             });
@@ -305,8 +315,7 @@ static bool online() {
     return resolved;
 }
 
-// Retries more and more calmly. After several failures in a row it gives up, unless what is missing is the
-// network.
+// Retries more and more calmly. After several failures in a row it gives up, unless what is missing is the network.
 bool Broadcaster::connect() {
     const auto offline = [&](bool value) { std::lock_guard lock(statusMutex_); if (value) status_.message.clear(); return std::exchange(status_.offline, value) != value; };
     for (int attempt = 0; !stopping_; ++attempt) {
@@ -395,7 +404,7 @@ void Broadcaster::summarize(const char* outcome) {
         "Frames: %u seen, %u copied, %u without a free slot, %u encoded (%u key), %u stalls, %lld bytes\n"
         "Render thread: %.0f us average, %.0f us maximum per copy\nGPU: %.0f us average, %.0f us maximum (%u samples)\nSound: %d Hz, %u blocks lost\n",
         outcome, encoder_.name().c_str(), name(encoder_.type()), render_.eye.width, render_.eye.height, render_.eye.format,
-        render_.eye.layered ? "array" : "simple", render_.encode ? "aplicada" : "directa",
+        render_.eye.layered ? "array" : "simple", render_.encode ? "applied" : "direct",
         stats_.seen.load(), stats_.taken.load(), stats_.dropped.load(), stats_.encoded.load(), stats_.keyframes.load(), stats_.congested.load(),
         static_cast<long long>(stats_.bytes), average(stats_.cpuTotal, stats_.taken), static_cast<double>(stats_.cpuMaximum) / 1000,
         average(stats_.gpuTotal, stats_.timed), static_cast<double>(stats_.gpuMaximum) / 1000, stats_.timed.load(), options_.audioHz, stats_.lostSounds.load());

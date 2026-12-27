@@ -139,7 +139,7 @@ void videoPage(Transform* parent) {
     choice(parent, "Preset", -29, 21, &video.preset, presets, refreshVideo, "Light: 480p30. Balanced: 720p30. Quality: 720p60.");
     choice(parent, "Codec", -29, 13.5f, &codec, std::move(codecs), [] { app::settings().video.codec = codec == 0 ? CodecChoice::Auto : static_cast<CodecChoice>(static_cast<int>(usable[static_cast<std::size_t>(codec) - 1]) + 1); app::save(); },
         "Only the ones your headset encodes in hardware are shown. Automatic uses the most modern one the server accepts.");
-    auto* resolution = choice(parent, "Resolution", -29, 6, &height, heights, [] { app::settings().video.height = std::array{480, 720, 1080}[height]; app::save(); refreshVideo(); }, "1080p costs more GPU and the headset image has barely more detail.");
+    auto* resolution = choice(parent, "Resolution", -29, 6, &height, heights, [] { app::settings().video.height = std::array{480, 720, 1080}[height]; app::save(); refreshVideo(); }, "1080p is only noticeable with the smooth and fixed cameras: \"What you see\" does not have that much detail. It costs more GPU and needs more upload.");
     auto* frames = choice(parent, "Frame rate", -29, -1.5f, &rate, rates, [] { app::settings().video.fps = rate ? 60 : 30; app::save(); refreshVideo(); }, "60 fps doubles the copies per second.");
     auto* bitrate = slider(parent, "Mb/s (0: auto)", -29, -9, 0.5f, 0, 20, 1, static_cast<float>(video.kbps) / 1000, [](float v) { app::settings().video.kbps = static_cast<int>(v * 1000); refreshVideo(); }, "In automatic mode it depends on codec and resolution.");
     view.custom = {resolution->get_transform()->get_parent()->get_gameObject(), frames->get_transform()->get_parent()->get_gameObject(), bitrate};

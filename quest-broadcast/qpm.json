@@ -1,12 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
-  "version": "0.1.0-dev.1",
+  "version": "0.1.0-dev.2",
   "sharedDir": "shared",
   "dependenciesDir": "extern",
   "info": {
     "name": "Quest Broadcast",
     "id": "quest-broadcast",
-    "version": "0.1.0-dev.1",
+    "version": "0.1.0-dev.2",
     "url": null,
     "additionalData": {
       "overrideSoName": "libquest-broadcast.so",
@@ -20,7 +20,7 @@
       "extern/libs"
     ],
     "qmodIncludeFiles": [],
-    "qmodOutput": "QuestBroadcast-0.1.0-dev.1.qmod"
+    "qmodOutput": "QuestBroadcast-0.1.0-dev.2.qmod"
   },
   "dependencies": [
     {

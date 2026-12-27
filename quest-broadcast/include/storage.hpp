@@ -61,6 +61,8 @@ void visit(Settings& s, Visitor&& field) {
     field("cameraOffsetY", s.camera.offsetY);
     field("cameraOffsetZ", s.camera.offsetZ);
     field("cameraSmoothing", s.camera.smoothing);
+    field("cameraMoveSmoothing", s.camera.moveSmoothing);
+    field("cameraTilt", s.camera.tilt);
     field("cameraLevel", s.camera.level);
     field("cameraLookAtMe", s.camera.lookAtMe);
     field("cameraX", s.camera.x);
@@ -89,6 +91,9 @@ void visit(Settings& s, Visitor&& field) {
     field("chatHideCommands", s.chat.hideCommands);
     field("microphoneOpen", s.voice.openMicrophone);
     field("microphoneGain", s.voice.gain);
+    field("gameVolume", s.voice.game);
+    field("duckGame", s.voice.duck);
+    field("duckAmount", s.voice.duckAmount);
     field("speech", s.speech.enabled);
     field("speechNames", s.speech.names);
     field("speechOnlySpecial", s.speech.onlySpecial);

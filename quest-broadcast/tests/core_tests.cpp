@@ -8,6 +8,7 @@
 #include "quick_panel.hpp"
 #include "request_board.hpp"
 #include "stabilizer.hpp"
+#include "follow.hpp"
 #include "requests.hpp"
 #include "rtmp.hpp"
 #include "send_queue.hpp"
@@ -15,6 +16,7 @@
 #include "speech.hpp"
 #include "spsc_queue.hpp"
 #include "storage.hpp"
+#include "ducker.hpp"
 #include "frame_guard.hpp"
 #include "svg_path.hpp"
 #include "templates.hpp"
@@ -276,7 +278,7 @@ int main() {
     }
     { // Settings and secrets: saved and read the same; a broken file changes nothing.
         Settings settings;
-        settings.privacy = Privacy::Unlisted; settings.video.codec = CodecChoice::Hevc; settings.title = "Year «n» \"x\""; settings.session = 7; settings.video.fov = 55; settings.camera.mode = CameraMode::Fixed; settings.chat.channel = "@ñandú"; settings.quick.place.x = -2;
+        settings.privacy = Privacy::Unlisted; settings.video.codec = CodecChoice::Hevc; settings.title = "Year «n» \"x\""; settings.session = 7; settings.video.fov = 55; settings.camera.mode = CameraMode::Fixed; settings.chat.channel = "@ünïcode"; settings.quick.place.x = -2;
         Settings copy;
         CHECK(storage::parse(storage::serialize(settings), copy) && storage::serialize(copy) == storage::serialize(settings));
         CHECK(!storage::parse("{\"title\": ", copy) && copy.session == 7);
@@ -285,7 +287,7 @@ int main() {
         storage::Secrets secrets;
         CHECK(!storage::import("abcd-1234-efgh\r\n", secrets, copy).empty() && copy.destination == Destination::Rtmp && secrets.key == "abcd-1234-efgh" && secrets.url.starts_with("rtmps://"));
         CHECK(!storage::import("\xEF\xBB\xBF{\"installed\":{\"client_id\":\"id\",\"client_secret\":\"s\"}}", secrets, copy).empty() && copy.destination == Destination::YouTube && secrets.account.ownProject());
-        CHECK(!storage::import("{\"url\":\"rtmp://casa/live\",\"key\":\"k\"}", secrets, copy).empty() && secrets.url == "rtmp://casa/live");
+        CHECK(!storage::import("{\"url\":\"rtmp://home/live\",\"key\":\"k\"}", secrets, copy).empty() && secrets.url == "rtmp://home/live");
         CHECK(!storage::import("{\"channel\":\"@other\"}", secrets, copy).empty() && copy.chat.channel == "@other" && secrets.key == "k");
         CHECK(storage::import("{\"channel\":\"@bad\",\"key\":\"alone\"}", secrets, copy).empty() && copy.chat.channel == "@other" && secrets.key == "k");
         CHECK(storage::import("two words", secrets, copy).empty() && storage::import("{}", secrets, copy).empty() && secrets.key == "k");
@@ -347,7 +349,7 @@ int main() {
         CHECK(!client.beginLogin() && client.error().find("available") != std::string::npos && sent.size() == 1 && sent[0].method == "GET");
         sent.clear();
         replies = {{200, "https://login.example.org\n"}, {200, R"({"device_code":"d","user_code":"ABC-DEF","verification_url":"https://www.google.com/device","interval":5})"},
-            {502, "<html>caido</html>"}, {429, R"({"error":"rate_limit_exceeded"})"}, {200, R"({"access_token":"a","refresh_token":"r"})"}};
+            {502, "<html>down</html>"}, {429, R"({"error":"rate_limit_exceeded"})"}, {200, R"({"access_token":"a","refresh_token":"r"})"}};
         const auto login = client.beginLogin();
         CHECK(login && account.server == "https://login.example.org/");
         CHECK(login && client.pollLogin(*login) == LoginStep::Waiting && client.pollLogin(*login) == LoginStep::SlowDown && client.pollLogin(*login) == LoginStep::Done && account.signedIn());
@@ -376,9 +378,14 @@ int main() {
         CHECK(!run(72, 20));
         CHECK(!guard.slow(1.5f, 72) && !run(7, 1) && !run(31, 1) && !run(70, 1) && !run(72, 20)); // This is how a song loads.
         CHECK(!run(60, 0.9f) && !run(72, 5)); // A short dip.
-        CHECK(run(60, 4));
+        CHECK(run(60, 5));
         guard.reset();
-        CHECK(!run(36, 2.5f) && run(36, 3));
+        CHECK(!run(36, 2.5f) && run(36, 4));
+        guard.reset();
+        CHECK(!run(72, 10) && !run(69, 1) && !run(66, 1) && !run(72, 5)); // Two bad seconds are not enough.
+        // The camera gets lighter, down to a limit, and never gives up the view.
+        CHECK(CameraEffort::of(0, 60).fps == 60 && CameraEffort::of(1, 60).fps == 30 && CameraEffort::of(1, 60).scale == 1 && CameraEffort::of(2, 60).samples == 1);
+        CHECK(CameraEffort::lighter(0, 60) == 1 && CameraEffort::lighter(1, 60) == 2 && CameraEffort::lighter(2, 60) == 2 && CameraEffort::lighter(0, 30) == 2);
     }
     { // Stream that YouTube does not open: reconnect only once, and never if it was already seen.
         using Step = LiveWatch::Step;
@@ -450,7 +457,7 @@ int main() {
         CHECK(client.poll() && !client.error().empty());
         replies = {{200, "{}"}};
         CHECK(!client.poll());
-        replies = {{200, page}, live("c3", textMessage("m2", "200", R"({"text":"!bsr 25f"})") + "," + textMessage("m6", "300", R"({"text":"nuevo"})"))};
+        replies = {{200, page}, live("c3", textMessage("m2", "200", R"({"text":"!bsr 25f"})") + "," + textMessage("m6", "300", R"({"text":"newer"})"))};
         events = client.open("abcdefghijk");
         CHECK(events && events->size() == 2 && (*events)[0].message.old && !(*events)[1].message.old);
         replies = {{200, R"({"actions":[{"updateViewershipAction":{"viewCount":{"videoViewCountRenderer":{"originalViewCount":"1234"}}}}]})"}, {200, "<html>none</html>"}};
@@ -462,8 +469,8 @@ int main() {
         CHECK(!parseCommand("hello !bsr 25f") && !parseCommand("!bsr") && !parseCommand("!bsr ../x") && !parseCommand("!bsr 123456789") && !parseCommand("") && !parseCommand("!"));
         CHECK(parseCommand("!oops")->type == Command::Type::Cancel && parseCommand("!close")->type == Command::Type::Close);
         const std::string hash(40, 'A');
-        const auto song = parseSong(R"({"id":"25f","name":"n","metadata":{"songName":"Beat/Saber..","levelAuthorName":"Yo: ñ","duration":100},"stats":{"score":0.95},"versions":[{"state":"Published","hash":")" + hash + R"(","coverURL":"https://c","downloadURL":"https://d","diffs":[{"nps":2.5},{"nps":4}]}]})");
-        CHECK(song && song->seconds == 100 && song->nps == 4 && song->hash == lower(hash) && folderName(*song) == "25f (BeatSaber.. - Yo)");
+        const auto song = parseSong(R"({"id":"25f","name":"n","metadata":{"songName":"Beat/Saber..","levelAuthorName":"Me: ñ","duration":100},"stats":{"score":0.95},"versions":[{"state":"Published","hash":")" + hash + R"(","coverURL":"https://c","downloadURL":"https://d","diffs":[{"nps":2.5},{"nps":4}]}]})");
+        CHECK(song && song->seconds == 100 && song->nps == 4 && song->hash == lower(hash) && folderName(*song) == "25f (BeatSaber.. - Me)");
         CHECK(!parseSong("{}") && !parseSong(R"({"error":"Not Found"})") && !parseSong(R"({"id":"../x","versions":[{"hash":"a","downloadURL":"https://d"}]})"));
         RequestSettings limits;
         CHECK(rejection(*song, limits).empty());
@@ -518,6 +525,7 @@ int main() {
         CHECK(speech::resample({22050, std::vector<std::int16_t>(2205, 1000)}, 48000, 1).size() == 4800);
     }
     { // Voice mixed with the game.
+        CHECK(gameSample(1, 0.5f) == 16383 && gameSample(0.8f, 1.5f) == 32767 && gameSample(-1, 0) == 0);
         VoiceRing ring(100, 20);
         std::vector<float> voice(10, 0.5f);
         std::vector<std::int16_t> game(8, 30000);
@@ -535,6 +543,38 @@ int main() {
         ring.push(voice); ring.clear();
         std::fill(late.begin(), late.end(), std::int16_t{0}); ring.mix(late);
         CHECK(late[0] == 0);
+    }
+    { // The game drops while you speak and comes back when you stop.
+        const float block = 512.f / 48000;
+        Ducker ducker;
+        const auto run = [&](float level, float seconds) { for (float t = 0; t < seconds; t += block) ducker.update(level, block, 0.4f); return ducker.gain(); };
+        const auto talk = [&](float level, float seconds) { for (float t = 0; t < seconds; t += 0.25f) { run(level, 0.18f); run(level / 10, 0.07f); } return ducker.gain(); };
+        CHECK(run(0, 3) > 0.99f && run(0.3f, 0.02f) > 0.99f && run(0, 1) > 0.99f); // A knock does nothing.
+        CHECK(talk(0.1f, 0.5f) < 0.45f);
+        CHECK(run(0.002f, 0.4f) < 0.45f); // A pause between words.
+        const float returning = run(0.002f, 0.6f);
+        CHECK(returning > 0.45f && returning < 0.95f && run(0.002f, 2.5f) > 0.98f); // Gradual.
+        CHECK(talk(0.1f, 60) < 0.45f); // A long speech does not turn into background.
+        run(0.002f, 4);
+        run(0.03f, 60); // Steady music leaking into the microphone does...
+        CHECK(ducker.gain() > 0.98f && talk(0.25f, 0.5f) < 0.5f); // ...and the voice is still heard over it.
+        Ducker mixer;
+        std::vector<std::int16_t> game(1024, 10000), voice(1024, 0);
+        mixer.mix(game, voice, block, 0.4f);
+        CHECK(game[0] == 10000 && game[1023] == 10000); // In silence nothing changes.
+        std::int16_t last = 10000;
+        int jump = 0;
+        for (int i = 0; i < 60; ++i) {
+            std::fill(game.begin(), game.end(), std::int16_t{10000});
+            for (std::size_t at = 0; at < voice.size(); ++at) voice[at] = at / 2 % 2 ? 6000 : -6000;
+            mixer.mix(game, voice, block, 0.4f);
+            for (std::size_t at = 0; at < game.size(); at += 2) { const auto alone = static_cast<std::int16_t>(game[at] - voice[at]); jump = std::max(jump, std::abs(alone - last)); last = alone; }
+        }
+        CHECK(std::abs(last - 4000) < 60 && jump < 10); // It reaches the chosen volume without steps.
+        std::fill(game.begin(), game.end(), std::int16_t{10000});
+        Ducker off;
+        for (int i = 0; i < 60; ++i) off.update(0.3f, block, 1);
+        CHECK(off.gain() == 1);
     }
     { // Quick panel: passing the controller in front does nothing.
         using namespace quick;
@@ -597,6 +637,39 @@ int main() {
         CHECK(rotation::angle(rotation::predict(rotation::euler(0, 0, 0), rotation::euler(0, 1, 0)), rotation::euler(0, 1, 0)) < 0.002f);
         CHECK(inside(camera.update({-0.933f, 1.f, 1.111f, -1.192f}, aspect, 120, 0, {0.5f, true}, still, dt))); // Upside-down image.
     }
+    { // Following camera: reaches where you look without jerks, removes the shake and jumps if you are moved.
+        constexpr float dt = 1.f / 72;
+        Follower camera;
+        const Pose start{{0, 1.7f, 0}, rotation::euler(0, 0, 0)}, turned{{0, 1.7f, 0}, rotation::euler(0, 1, 0)};
+        CHECK(rotation::angle(camera.update(start, 0.35f, 0.1f, dt).turn, start.turn) < 0.002f);
+        float before = 0, first = 0, largest = 0;
+        for (int i = 0; i < 216; ++i) { // A sharp 57° turn: three seconds.
+            const float angle = rotation::angle(camera.update(turned, 0.35f, 0.1f, dt).turn, start.turn), step = angle - before;
+            if (i == 0) first = step;
+            largest = std::max(largest, step);
+            CHECK(step >= -1e-3f && angle <= 1.002f); // Neither goes back nor overshoots.
+            before = angle;
+        }
+        CHECK(first < largest / 3 && before > 0.99f); // Starts slowly and gets there in the end.
+        camera.reset();
+        camera.update(start, 0.35f, 0.1f, dt);
+        float least = 9, most = -9;
+        for (int i = 0; i < 360; ++i) { // One degree of shake at 3 Hz.
+            const auto seen = camera.update({start.position, rotation::euler(0, 0.0175f * std::sin(static_cast<float>(i) * dt * 18.85f), 0)}, 0.35f, 0.1f, dt);
+            const auto way = rotation::apply(seen.turn, {0, 0, -1});
+            if (i > 144) { least = std::min(least, way[0]); most = std::max(most, way[0]); }
+        }
+        CHECK(most - least < 0.035f / 8);
+        CHECK(camera.update({{0.3f, 1.2f, 0}, turned.turn}, 0, 0, dt).position[1] == 1.2f); // Without delay it stays glued.
+        CHECK(camera.update({{0.3f, 1.2f, 0}, turned.turn}, 0.35f, 1, dt).position[0] == 0.3f);
+        CHECK(camera.update({{5, 1.7f, 0}, start.turn}, 1, 1, dt).position[0] == 5); // Moved elsewhere: no gliding.
+        Settings upgraded;
+        CHECK(storage::parse(R"({"version": 4, "cameraFov": 80, "cameraSmoothing": 0.5, "cameraInGame": false})", upgraded));
+        CHECK(upgraded.camera.fov == 90 && upgraded.camera.smoothing == 1 && upgraded.camera.inGame);
+        CHECK(storage::parse(R"({"version": 4, "cameraFov": 110, "cameraSmoothing": 0.2})", upgraded) && upgraded.camera.fov == 110 && upgraded.camera.smoothing == 0.2f);
+        CHECK(storage::parse(R"({"version": 5, "cameraFov": 150})", upgraded) && upgraded.camera.fov == 150);
+        CHECK(storage::parse(R"({"version": 5, "cameraSmoothing": 9, "cameraTilt": -12})", upgraded) && upgraded.camera.smoothing == 1 && upgraded.camera.tilt == -12);
+    }
     { // A first-version configuration receives what is new without losing what had been changed.
         Settings old;
         CHECK(storage::parse(R"({"chatTextScale": 1, "chatMenuX": 0, "chatMenuY": 3.4, "chatMenuZ": 4.2, "chatMenuWidth": 2.2, "chatGameX": 1, "chatGameY": 3.7, "chatGameZ": 7.5, "chatGameWidth": 3.2, "speech": false, "speechInStream": false, "autoStart": true})", old));
@@ -605,6 +678,10 @@ int main() {
         CHECK(storage::parse(storage::serialize(old), old) && !old.speech.enabled); // And only once.
         CHECK(storage::parse(R"({"version": 2, "description": "Live from Meta Quest. Started on {date} at {time}."})", old) && old.description == Settings{}.description);
         CHECK(storage::parse(R"({"version": 2, "description": "Mine"})", old) && old.description == "Mine");
+        CHECK(storage::parse(R"({"version": 5, "speechLanguage": "es"})", old));
+        CHECK(old.speech.language == "es" && old.voice.gain == 2.5f && old.voice.game == 1 && old.voice.duck);
+        CHECK(storage::parse(R"({"version": 6, "microphoneGain": 3, "gameVolume": 0.25})", old) && old.voice.gain == 3 && old.voice.game == 0.25f);
+        CHECK(storage::parse(R"({"version": 7, "microphoneGain": 1.5, "gameVolume": 9})", old) && old.voice.gain == 1.5f && old.voice.game == 1);
         Settings third; // From version 3: what is new comes in, the chat you had moved stays.
         CHECK(storage::parse(R"({"version": 3, "fov": 120, "stereo": "leftRight", "audioKbps": 160, "chatHideCommands": false, "chatHeight": 0.7, "chatMenuX": 1.32, "chatGameX": 0, "chatGameY": 4.2, "chatGameZ": 7.5, "chatGameWidth": 4.6})", third));
         CHECK(third.video.fov == 70 && third.audioKbps == 384 && third.chat.hideCommands && third.chat.height == 1.25f && third.chat.menu.x == 1.32f && third.chat.game.y == ChatSettings{}.game.y);

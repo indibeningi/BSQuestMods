@@ -4,6 +4,7 @@
 // thread draws one triangle at 720p and the audio thread copies its samples; if something falls behind,
 // that part is not in the video.
 #include "audio_clock.hpp"
+#include "ducker.hpp"
 #include "encoder.hpp"
 #include "eye_copy.hpp"
 #include "frame_pacer.hpp"
@@ -35,7 +36,7 @@ public:
         std::shared_ptr<Output> output;
         std::string summary; // Text file with the measurements; empty: only to the log.
         int seconds = 0; // 0: until stop() is called.
-        std::array<VoiceRing*, 2> voices{}; // Added to the game sound. They must outlive the broadcast.
+        std::array<VoiceRing*, 2> voices{}; // Added to the game sound: microphone, which can lower it, and chat reading. They must outlive the broadcast.
         bool encodeGamma = false; // Only if the picture comes out too dark.
         std::function<void()> finished; // On the broadcaster thread.
         std::function<std::string()> notes; // Extra text for the summary.
@@ -58,6 +59,8 @@ public:
     // Can be changed in the middle of a broadcast.
     void frame(const VideoSettings& video) { fov_ = video.fov; tilt_ = video.tilt; steady_ = video.steady; level_ = video.steadyLevel; }
     void useScene(bool scene) { scene_ = scene; } // Which images to pay attention to.
+    // Only in the stream. `speaking`: from 0 to 1, what is left of that volume while you speak.
+    void gameVolume(float volume, float speaking) { gameVolume_ = volume; speaking_ = speaking; }
     // Render thread, with Unity's context active.
     void onEyeImage(const EyeImage& eye) noexcept;
     // Game audio thread. Samples between -1 and 1, channels interleaved.
@@ -97,7 +100,7 @@ private:
     Options options_;
     std::thread thread_;
     std::atomic<bool> active_{false}, stopping_{false}, scene_{false};
-    std::atomic<float> fov_{120}, tilt_{0}, steady_{0};
+    std::atomic<float> fov_{120}, tilt_{0}, steady_{0}, gameVolume_{1}, speaking_{1};
     std::atomic<bool> level_{true};
 
     // The render thread only tries to take it; the encoder, only on phase changes.

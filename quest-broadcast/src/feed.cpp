@@ -154,7 +154,7 @@ void sample() {
         all.back().kind = chat::Kind::Paid;
         all.back().amount = "5,00 €";
         all.back().headerColor = 0xFF00BFA5; all.back().bodyColor = 0xFF1DE9B6; all.back().headerText = all.back().bodyText = 0xFF000000;
-        all.push_back(make("@tucanal", {{"Thanks for coming. This message is long to show how it wraps onto a new line.", {}}}));
+        all.push_back(make("@yourchannel", {{"Thanks for coming. This message is long to show how it wraps onto a new line.", {}}}));
         all.back().owner = true;
         all.push_back(make("@new", {}));
         all.back().kind = chat::Kind::Member;

@@ -28,8 +28,7 @@ std::vector<Picture> previews;
 struct ChatView { Text note; std::array<Object, 2> places; std::vector<std::pair<UnityW<BSML::SliderSetting>, float*>> sliders; int editing = 0; } chat;
 struct VoiceView { Text note; Button microphone; } voice;
 
-// A list of requests with the details of the chosen one next to it. There are two: on the mod's page and next to
-// the songs.
+// A list of requests with the details of the chosen one next to it. There are two: on the mod's page and next to the songs.
 struct Row { Object root; Picture cover; Text title, state; Button pick; std::string key; };
 struct List {
     std::vector<Row> rows;
@@ -62,9 +61,9 @@ UnityEngine::GameObject* whole(Transform* parent, const char* text, float x, flo
 void refreshCamera() {
     const auto mode = static_cast<std::size_t>(app::settings().camera.mode);
     for (std::size_t i = 0; i < camera.groups.size(); ++i) if (camera.groups[i]) camera.groups[i]->SetActive(i == mode);
-    if (camera.note) camera.note->set_text(app::cameraTooSlow() ? "<color=#FFD166>Frames were dropping when playing with this view, so \"What you see\" is streamed in levels.</color>"
-        : mode == 0 ? "Copies what you already see: it costs almost nothing. The field of view is what the headset gives; to see from further back, change the view."
-        : "Draws the scene again and costs performance. If you enable it while playing and frames drop, it turns itself off.");
+    if (camera.note) camera.note->set_text(app::cameraLighter() ? "<color=#FFD166>Frames were dropping in this level, so this camera draws less until it ends. The view is the same.</color>"
+        : mode == 0 ? "<color=#FFD166>This view shows at most 55° (49° with full stabilisation). To see more or stabilise more, choose \"Smooth camera\" or \"Fixed camera\": up to 150°.</color>"
+        : "Draws the scene again and costs performance. If frames drop while playing, it lowers its quality and keeps the view.");
 }
 void syncCamera() { for (auto& [each, value] : camera.sliders) if (each) each->set_Value(*value); }
 
@@ -76,36 +75,38 @@ void previewImage(Transform* parent, float x, float y) {
 }
 
 void cameraPage(Transform* parent) {
-    static constexpr std::array<std::string_view, 3> modes{"What you see", "From behind", "Fixed camera"};
+    static constexpr std::array<std::string_view, 3> modes{"What you see", "Smooth camera", "Fixed camera"};
     camera = {};
     auto& settings = app::settings();
     auto& own = settings.camera;
     choice(parent, "View", -29, 20, &own.mode, modes, [] { app::cameraChanged(); refreshCamera(); }, "Can be changed in the middle of a stream, also from the quick panel.");
     toggle(parent, "Hide chat and panel from the audience", 29, 20, &own.hidePanels, "Only with the behind and fixed views. In \"What you see\" everything you see is shown.");
     camera.note = label(parent, "", -41, 2.6f, 6);
-    toggle(parent, "Use this view while playing too", 29, 11.5f, &own.inGame, "For the behind and fixed views. When off, \"What you see\" is streamed in levels. If frames drop, it turns itself off.");
+    toggle(parent, "Use this view while playing too", 29, 11.5f, &own.inGame, "For the behind and fixed views. When off, \"What you see\" is streamed in levels, with at most 55°.");
     previewImage(parent, 29, -10);
 
     auto* headset = group(parent, camera.groups[0]);
-    number(headset, "Field of view (°)", -29, 11, 5, 30, 70, 0, &settings.video.fov, "Vertical. With less you see closer. The limit is what the headset draws: about 55 on Quest 2. To see more, use \"From behind\".");
+    number(headset, "Field of view (°)", -29, 11, 5, 30, 70, 0, &settings.video.fov, "Vertical. With less you see closer. The limit is what the headset draws: about 55 on Quest 2. To see more, use \"Smooth camera\".");
     number(headset, "Move up or down (°)", -29, 2, 1, -20, 20, 0, &settings.video.tilt, "Moves the framing inside what you see. Try -8 if you want the sabers to show more.");
     number(headset, "Stabilise", -29, -7, 0.1f, 0, 1, 1, &settings.video.steady, "Removes head shake at no performance cost. In exchange it crops the edges a little.");
     toggle(headset, "Level horizon", -29, -16, &settings.video.steadyLevel, "Straightens small head tilts. Works with Stabilise.");
 
     auto* smooth = group(parent, camera.groups[1]);
-    number(smooth, "Field of view (°)", -29, 11, 5, 40, 120, 0, &own.fov, "Vertical.");
-    number(smooth, "Smoothing", -29, 2, 0.1f, 0, 1, 1, &own.smoothing, "With more, head turns make viewers less dizzy.");
-    toggle(smooth, "Level horizon", -29, -7, &own.level, "The picture does not tilt even if you tilt your head.");
-    number(smooth, "Sideways (m)", -29, -16, 0.1f, -2, 2, 1, &own.offsetX, "Relative to your head.");
-    number(smooth, "Height (m)", -29, -25, 0.1f, -1, 2, 1, &own.offsetY, "Relative to your head.");
-    number(smooth, "Forward or back (m)", -29, -34, 0.1f, -3, 1, 1, &own.offsetZ, "Negative puts the camera behind you.");
-    toggle(smooth, "Look at me", 29, -34, &own.lookAtMe, "Points at your head instead of looking where you look. Useful if you raise it or move it away.");
+    number(smooth, "Field of view (°)", -29, 11, 5, 40, CameraSettings::maxFov, 0, &own.fov, "Vertical. 90 is what Camera2 uses on PC; higher shows more of the room and stretches the edges.");
+    number(smooth, "Turn smoothing", -29, 3, 0.1f, 0, CameraSettings::maxSmoothing, 1, &own.smoothing, "Higher moves the picture more calmly and takes longer to follow you. 1 is a third of a second.");
+    number(smooth, "Movement smoothing", -29, -5, 0.1f, 0, CameraSettings::maxSmoothing, 1, &own.moveSmoothing, "For when you duck or dodge.");
+    number(smooth, "Tilt (°)", -29, -13, 1, -30, 30, 0, &own.tilt, "Negative looks lower than you do: towards the sabers.");
+    number(smooth, "Sideways (m)", -29, -21, 0.1f, -2, 2, 1, &own.offsetX, "Relative to your head.");
+    number(smooth, "Height (m)", -29, -29, 0.1f, -1, 2, 1, &own.offsetY, "Relative to your head.");
+    number(smooth, "Forward or back (m)", -29, -37, 0.1f, -3, 1, 1, &own.offsetZ, "Negative puts the camera behind you. At 0 you see from your eyes.");
+    toggle(smooth, "Level horizon", 29, -30, &own.level, "The picture does not tilt even if you tilt your head.");
+    toggle(smooth, "Look at me", 29, -37, &own.lookAtMe, "Points at your head instead of looking where you look. Useful if you raise it or move it away.");
 
     auto* fixed = group(parent, camera.groups[2]);
     const auto moved = [&](const char* text, float y, float step, float low, float high, int digits, float* value, const char* help) {
         camera.sliders.emplace_back(sliderOf(number(fixed, text, -29, y, step, low, high, digits, value, help)), value);
     };
-    number(fixed, "Field of view (°)", -29, 13, 5, 30, 120, 0, &own.fov, "Vertical.");
+    number(fixed, "Field of view (°)", -29, 13, 5, 30, CameraSettings::maxFov, 0, &own.fov, "Vertical.");
     moved("Left, right (m)", 5, 0.1f, -5, 5, 1, &own.x, "From the centre of the play area.");
     moved("Height (m)", -3, 0.1f, 0, 6, 1, &own.y, "From the floor.");
     moved("Back, forward (m)", -11, 0.1f, -6, 6, 1, &own.z, "Negative is behind you.");
@@ -163,20 +164,22 @@ void chatPage(Transform* parent) {
 void voicePage(Transform* parent) {
     voice = {};
     auto& settings = app::settings();
-    label(parent, "Microphone", 21, 3.4f, 5);
-    toggle(parent, "Start with it open", -29, 14, &settings.voice.openMicrophone, "Off: every stream starts muted and you open it from the quick panel.");
-    number(parent, "Volume", 29, 14, 0.1f, 0.2f, 6, 1, &settings.voice.gain, "How much your voice is amplified.");
-    voice.microphone = button(parent, "", -29, 5, 48, 7, [] { app::muteMicrophone(app::microphoneOpen()); });
-    voice.note = label(parent, "", 5, 2.8f, 9, 29, 54);
-    label(parent, "Read the chat aloud", -3, 3.4f, 5);
-    toggle(parent, "Read messages", -29, -10, &settings.speech.enabled, "Uses Google's web voice. It does not read commands, links or your own messages.");
-    toggle(parent, "Say who writes", 29, -10, &settings.speech.names, "");
-    toggle(parent, "Also in levels", -29, -17, &settings.speech.inGame, "");
-    toggle(parent, "Only Super Chats and members", 29, -17, &settings.speech.onlySpecial, "");
-    toggle(parent, "Let the audience hear it", -29, -24, &settings.speech.inStream, "Puts the voice in the stream too.");
-    number(parent, "Volume", 29, -24, 0.1f, 0, 1.5f, 1, &settings.speech.volume, "");
-    number(parent, "Speed", -29, -31, 0.05f, 0.7f, 1.8f, 2, &settings.speech.rate, "");
-    button(parent, "Try the voice", 29, -31, 48, 7, app::sayTest);
+    label(parent, "What the audience hears", 21, 3.4f, 5);
+    number(parent, "Game", -29, 14, 0.05f, 0, 1.5f, 2, &settings.voice.game, "Music and hits, only in the stream: what you hear does not change. Lower it if it covers your voice. Applies right away.");
+    toggle(parent, "Lower the game when I speak", -29, 7, &settings.voice.duck, "Only in the stream and with the microphone open: it drops quickly when you start and comes back gradually when you stop.");
+    number(parent, "How much", 29, 7, 0.05f, 0, 1, 2, &settings.voice.duckAmount, "0 does not lower it; 1 silences it while you speak.");
+    toggle(parent, "Start with the mic open", -29, 0, &settings.voice.openMicrophone, "Off: every stream starts muted and you open it from the quick panel.");
+    number(parent, "Your voice", 29, 14, 0.1f, 0.2f, 6, 1, &settings.voice.gain, "How much the microphone is amplified. Applies right away.");
+    voice.microphone = button(parent, "", 29, 0, 48, 7, [] { app::muteMicrophone(app::microphoneOpen()); });
+    voice.note = label(parent, "", -5.5f, 2.8f, 4);
+    toggle(parent, "Read the chat aloud", -29, -12, &settings.speech.enabled, "Uses Google's web voice. It does not read commands, links or your own messages.");
+    toggle(parent, "Say who writes", 29, -12, &settings.speech.names, "");
+    toggle(parent, "Read it in levels too", -29, -19, &settings.speech.inGame, "");
+    toggle(parent, "Only Super Chats and members", 29, -19, &settings.speech.onlySpecial, "");
+    toggle(parent, "Let the audience hear it", -29, -26, &settings.speech.inStream, "Puts the voice in the stream too.");
+    number(parent, "Chat voice", 29, -26, 0.1f, 0, 1.5f, 1, &settings.speech.volume, "");
+    number(parent, "Speed", -29, -33, 0.05f, 0.7f, 1.8f, 2, &settings.speech.rate, "");
+    button(parent, "Try the voice", 29, -33, 48, 7, app::sayTest);
     toggle(parent, "Quick panel", -29, -40, &settings.quick.enabled, "The circle in the left corner while you stream. Keep aiming at it to open it.");
     number(parent, "Aim for (s)", 29, -40, 0.1f, 0.3f, 4, 1, &settings.quick.unlockSeconds, "So that a controller passing in front triggers nothing.");
 }

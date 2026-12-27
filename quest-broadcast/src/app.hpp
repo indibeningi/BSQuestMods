@@ -27,9 +27,9 @@ bool playing(); // In a level, also while paused.
 bool paused(); // In a level, with the pause menu in front.
 void setPaused(bool value);
 void setPlaying(bool playing);
-CameraMode cameraMode(); // The one in use now: while playing, only "What you see" unless explicitly allowed and the headset keeps up.
-bool cameraTooSlow(); // It was turned off in this session because frames were dropping.
-void cameraChanged(); // You chose it again: another chance.
+CameraMode cameraMode(); // The one in use now: while playing, only "What you see" unless explicitly allowed.
+bool cameraLighter(); // In this level it draws less because frames were dropping.
+void cameraChanged(); // You chose it again: back to full quality.
 void frame(); // Every frame, after the game has moved everything.
 
 // If the microphone cannot be opened, `microphoneNote` says what is missing.

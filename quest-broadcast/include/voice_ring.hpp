@@ -10,6 +10,9 @@
 
 namespace broadcast {
 
+// Game sample with its volume in the stream.
+inline std::int16_t gameSample(float sample, float volume) { return static_cast<std::int16_t>(std::clamp(sample * volume, -1.f, 1.f) * 32767); }
+
 class VoiceRing {
     std::vector<float> samples_;
     std::size_t latency_; // Queued samples beyond which old ones are dropped.

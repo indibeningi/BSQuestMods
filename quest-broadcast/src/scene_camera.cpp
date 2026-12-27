@@ -1,4 +1,5 @@
 #include "scene_camera.hpp"
+#include "follow.hpp"
 #include "frame_pacer.hpp"
 #include "log.hpp"
 #include "spsc_queue.hpp"
@@ -32,7 +33,7 @@ UnityW<UnityEngine::RenderTexture> target;
 std::uint32_t native = 0;
 FramePacer pacer{30};
 int pacedAt = 0;
-bool placed = false; // The smoothed camera already has a starting point.
+Follower follower; // Of the head; it does not glide from one scene to another: it starts again.
 CameraMode mode = CameraMode::Headset;
 Vector3 position;
 Quaternion rotation;
@@ -61,21 +62,20 @@ void release() {
     target = nullptr;
     source = nullptr;
     native = 0;
-    placed = false;
+    follower.reset();
 }
 
-bool prepare(const VideoSettings& video) {
+bool prepare(int width, int height, int samples) {
     auto main = UnityEngine::Camera::get_main();
     if (!main) return false;
-    if (!target || target->get_width() != video.width || target->get_height() != video.height) {
+    if (!target || target->get_width() != width || target->get_height() != height || target->get_antiAliasing() != samples) {
         if (target) { target->Release(); UnityEngine::Object::Destroy(target.ptr()); }
-        target = UnityEngine::RenderTexture::New_ctor(video.width, video.height, 24, UnityEngine::RenderTextureFormat::ARGB32);
-        target->set_antiAliasing(4);
+        target = UnityEngine::RenderTexture::New_ctor(width, height, 24, UnityEngine::RenderTextureFormat::ARGB32);
+        target->set_antiAliasing(samples);
         UnityEngine::Object::DontDestroyOnLoad(target.ptr());
         if (camera) camera->set_targetTexture(target);
     }
-    // When loading a song the game releases all textures and Unity recreates them with another number. Asking for
-    // it waits for the render thread: only when it changes.
+    // When loading a song the game releases all textures and Unity recreates them with another number. Asking for it waits for the render thread: only when it changes.
     if (!target->IsCreated() || lost.exchange(false)) {
         target->Create();
         native = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(target->GetNativeTexturePtr().m_value.convert()));
@@ -85,6 +85,7 @@ bool prepare(const VideoSettings& video) {
     if (camera && source.unsafePtr() == main.unsafePtr()) return native != 0;
     if (camera) UnityEngine::Object::Destroy(camera->get_gameObject().ptr());
     source = main;
+    follower.reset();
     auto* object = UnityEngine::GameObject::New_ctor("QuestBroadcastCamera");
     object->SetActive(false);
     camera = object->AddComponent<UnityEngine::Camera*>();
@@ -122,23 +123,21 @@ Quaternion towards(Vector3 from, Vector3 head, Quaternion otherwise) {
 void follow(const CameraSettings& settings, float seconds) {
     auto head = source->get_transform();
     const auto from = head->get_position();
-    // With smoothing 1 it takes about a second to catch up; with 0 it stays glued.
-    const float pace = settings.smoothing <= 0.01f ? 1 : 1 - std::exp(-seconds / (0.35f * settings.smoothing));
+    const auto turned = settings.mode == CameraMode::Smooth && settings.level ? leveled(head->get_rotation()) : head->get_rotation();
+    const auto seen = follower.update({{from.x, from.y, from.z}, {turned.x, turned.y, turned.z, turned.w}},
+        settings.smoothing * CameraSettings::smoothingDelay, settings.moveSmoothing * CameraSettings::smoothingDelay, seconds);
+    const Vector3 you{seen.position[0], seen.position[1], seen.position[2]};
+    const Quaternion facing{seen.turn.x, seen.turn.y, seen.turn.z, seen.turn.w};
     if (settings.mode == CameraMode::Fixed) {
         position = {settings.x, settings.y, settings.z};
         const auto still = Quaternion::Euler(settings.pitch, settings.yaw, settings.roll);
-        const auto wanted = settings.lookAtMe ? towards(position, from, still) : still;
-        rotation = settings.lookAtMe && placed ? Quaternion::Slerp(rotation, wanted, pace) : wanted;
-        placed = true;
+        rotation = settings.lookAtMe ? towards(position, you, still) : still;
         return;
     }
-    const auto turned = settings.level ? leveled(head->get_rotation()) : head->get_rotation();
-    const auto offset = Quaternion::op_Multiply(turned, Vector3{settings.offsetX, settings.offsetY, settings.offsetZ});
-    const Vector3 wanted{from.x + offset.x, from.y + offset.y, from.z + offset.z};
-    const auto facing = settings.lookAtMe ? towards(wanted, from, turned) : turned;
-    if (!placed) { position = wanted; rotation = facing; placed = true; return; }
-    position = {position.x + (wanted.x - position.x) * pace, position.y + (wanted.y - position.y) * pace, position.z + (wanted.z - position.z) * pace};
-    rotation = Quaternion::Slerp(rotation, facing, pace);
+    const auto offset = rotation::apply(seen.turn, {settings.offsetX, settings.offsetY, settings.offsetZ});
+    position = {you.x + offset[0], you.y + offset[1], you.z + offset[2]};
+    // In Unity, a positive rotation about X looks down.
+    rotation = Quaternion::op_Multiply(settings.lookAtMe ? towards(position, you, facing) : facing, Quaternion::Euler(-settings.tilt, 0, 0));
 }
 
 }
@@ -162,13 +161,14 @@ int panelLayer(bool hidden) {
     return hiddenLayer;
 }
 
-void tick(const CameraSettings& settings, const VideoSettings& video, bool live, bool preview, openxr::Callback receive) {
+void tick(const CameraSettings& settings, const VideoSettings& video, const CameraEffort& effort, bool live, bool preview, openxr::Callback receive) {
     if (settings.mode == CameraMode::Headset || (!live && !preview)) { if (target) release(); return; }
-    if (!prepare(video)) return;
-    if (settings.mode != mode) { mode = settings.mode; placed = false; }
+    const int width = static_cast<int>(static_cast<float>(video.width) * effort.scale) & ~1, height = static_cast<int>(static_cast<float>(video.height) * effort.scale) & ~1;
+    if (!prepare(width, height, effort.samples)) return;
+    if (settings.mode != mode) { mode = settings.mode; follower.reset(); }
     const float seconds = UnityEngine::Time::get_unscaledDeltaTime();
     follow(settings, seconds);
-    const int fps = live ? video.fps : 15;
+    const int fps = live ? effort.fps : 15;
     if (fps != pacedAt) { pacer = FramePacer(fps); pacedAt = fps; }
     if (!pacer.take(now(), std::clamp<std::int64_t>(static_cast<std::int64_t>(seconds * 1e9f), 8'333'333, 13'888'889))) return;
     camera->set_nearClipPlane(0.05f);
@@ -180,7 +180,7 @@ void tick(const CameraSettings& settings, const VideoSettings& video, bool live,
     camera->Render();
     if (!live) return;
     callback = receive;
-    const EyeView view{0, 0, 0, video.width, video.height, {-1, 1, -1, 1}};
+    const EyeView view{0, 0, 0, width, height, {-1, 1, -1, 1}};
     if (images.push({native, view, view, 0, {}, true})) UnityEngine::GL::IssuePluginEvent(System::IntPtr(reinterpret_cast<void*>(deliver)), 0);
 }
 
@@ -202,7 +202,7 @@ void forget() {
     camera = nullptr;
     target = nullptr;
     native = 0;
-    placed = false;
+    follower.reset();
     hiddenLayer = -1;
 }
 

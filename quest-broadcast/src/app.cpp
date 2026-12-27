@@ -35,7 +35,8 @@ const std::string secretsPath = "/data/data/com.beatgames.beatsaber/files/quest-
 Settings current;
 std::optional<Clock::time_point> startAt;
 bool automaticDone = false;
-bool playing_ = false, paused_ = false, wasLive = false, tooSlow = false;
+bool playing_ = false, paused_ = false, wasLive = false;
+int cameraStep = 0; // Of CameraEffort. Every level starts from zero.
 bool waitingPermission = false; // The headset is asking about the microphone.
 std::string microphoneNote_;
 
@@ -250,20 +251,20 @@ bool live() {
 bool playing() { return playing_; }
 bool paused() { return playing_ && paused_; }
 void setPaused(bool value) { paused_ = value; }
-void setPlaying(bool value) { playing_ = value; paused_ = false; requests::hold(value); }
-CameraMode cameraMode() { return playing_ && (!current.camera.inGame || tooSlow) ? CameraMode::Headset : current.camera.mode; }
-bool cameraTooSlow() { return tooSlow; }
-void cameraChanged() { tooSlow = false; }
+void setPlaying(bool value) { playing_ = value; paused_ = false; cameraStep = 0; requests::hold(value); }
+CameraMode cameraMode() { return playing_ && !current.camera.inGame ? CameraMode::Headset : current.camera.mode; }
+bool cameraLighter() { return cameraStep > 0; }
+void cameraChanged() { cameraStep = 0; }
 
-// The game comes first: if the headset loses frames with the mod's camera, it goes back to "What you see".
+// The game comes first: if the headset loses frames, the mod's camera draws less. It keeps the view: the other one is much more closed.
 static void guardFrames() {
     static FrameGuard guard;
-    if (!playing_ || paused_ || !live() || cameraMode() == CameraMode::Headset) return guard.reset();
+    if (!playing_ || paused_ || !live() || cameraMode() == CameraMode::Headset || cameraStep >= CameraEffort::lightest) return guard.reset();
     if (!guard.slow(UnityEngine::Time::get_unscaledDeltaTime(), GlobalNamespace::OVRPlugin::get_systemDisplayFrequency())) return;
     guard.reset();
-    tooSlow = true;
-    LOG_INFO("Frames are missing with the mod's camera: it is turned off while playing");
-    feed::notice("Frames were dropping: \"What you see\" is streamed while playing");
+    cameraStep = CameraEffort::lighter(cameraStep, current.video.fps);
+    const auto effort = CameraEffort::of(cameraStep, current.video.fps);
+    LOG_INFO("Frames are missing: the mod's camera goes down to %d fps, %.0f %% size and %d samples until the level ends", effort.fps, effort.scale * 100, effort.samples);
 }
 
 void muteMicrophone(bool muted) {
@@ -309,6 +310,7 @@ static void followLive() {
     }
     broadcaster().frame(current.video);
     broadcaster().useScene(cameraMode() != CameraMode::Headset);
+    broadcaster().gameVolume(current.voice.game, current.voice.duck ? 1 - current.voice.duckAmount : 1);
     microphone::setGain(current.voice.gain);
     if (waitingPermission && microphone::permission() == microphone::Permission::Granted) muteMicrophone(false);
     if (bool open = false; requests::takeOpenChange(open) && open != current.requests.open) { current.requests.open = open; save(); }
@@ -326,7 +328,7 @@ void frame() {
     const bool shown = menu::previewVisible(), headset = cameraMode() == CameraMode::Headset;
     auto camera = current.camera;
     camera.mode = cameraMode();
-    scene_camera::tick(camera, current.video, live(), shown, onEye);
+    scene_camera::tick(camera, current.video, CameraEffort::of(cameraStep, current.video.fps), live(), shown, onEye);
     eye_preview::tick(shown && headset && !playing_, current.video);
     overlay::tick();
 }
