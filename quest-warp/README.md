@@ -10,7 +10,7 @@ No separate app, no VPN and no changes to the headset's network. The whole WARP 
 2. Start the game, open **Options → Mod Settings → Quest WARP** and press **Accept and register**. This creates an anonymous device with Cloudflare and [accepts its terms](https://www.cloudflare.com/application/terms/).
 3. Press **Test connection**: it should say `warp=on`.
 
-Registration uses `api.cloudflareclient.com`, which is itself behind Cloudflare: **register before a block starts**. It is only needed once. The device is saved as `/sdcard/ModData/com.beatgames.beatsaber/Mods/quest-warp/device.json`. It holds a private key: do not share it.
+**Install and register before match day.** Mod installers and `api.cloudflareclient.com`, which registration uses, are behind Cloudflare too. If the usual address of that API is cut off, the mod tries other Cloudflare addresses for it, but that has not been tried during a real block. Registration is only needed once. The device is saved as `/sdcard/ModData/com.beatgames.beatsaber/Mods/quest-warp/device.json`. It holds a private key: do not share it.
 
 ## What goes through WARP
 

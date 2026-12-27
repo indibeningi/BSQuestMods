@@ -14,5 +14,5 @@ Current packages are in `dist/<game>/<project>/<version>`. The same version can 
 | PlaylistCore Fast | 1.45.3 | 1.8.3 | 1.8.3 |
 | Quest Library Sync | 1.40.8 | 0.6.0 | 0.6.0 |
 | Quest Library Sync | 1.45.3 | 0.6.0 | 0.6.0 |
-| Quest WARP | 1.40.8 | 0.1.1 | 0.1.1 |
-| Quest WARP | 1.45.3 | 0.1.1 | 0.1.1 |
+| Quest WARP | 1.40.8 | 0.1.2 | 0.1.2 |
+| Quest WARP | 1.45.3 | 0.1.2 | 0.1.2 |

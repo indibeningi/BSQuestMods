@@ -2,19 +2,27 @@
 //
 // The API is the one the 1.1.1.1 application uses. It is undocumented and may change without notice. It is only
 // needed once.
-use std::net::{IpAddr, SocketAddr};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use rcgen::{KeyPair, PublicKeyData, PKCS_ECDSA_P256_SHA256};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tokio::net::TcpStream;
+use tokio::net::{lookup_host, TcpStream};
+use tokio::time::timeout;
 
 use crate::http;
+use crate::log::warning;
 
 const HOST: &str = "api.cloudflareclient.com";
 const PATH: &str = "/v0a4471/reg";
+// With IP blocking, the address DNS gives may be cut off. The same API answers on these other Cloudflare ones.
+// The certificate is always checked against the name, so only Cloudflare can answer.
+const OTHER_ADDRESSES: [Ipv4Addr; 3] =
+    [Ipv4Addr::new(162, 159, 192, 1), Ipv4Addr::new(162, 159, 197, 3), Ipv4Addr::new(162, 159, 36, 1)];
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 // The API requires the client version. The agent is generic: it neither names the application nor poses as another.
 const HEADERS: [(&str, &str); 3] = [
     ("User-Agent", "warp-client/1.0"),
@@ -158,15 +166,12 @@ fn parse_endpoint(value: &str) -> Option<IpAddr> {
 }
 
 async fn send(method: &str, path: &str, bearer: Option<&str>, body: &Value) -> Result<Value, String> {
-    let stream = TcpStream::connect((HOST, 443))
-        .await
-        .map_err(|error| format!("Cannot reach {HOST}: {error}"))?;
     let authorization = bearer.map(|token| format!("Bearer {token}"));
     let mut headers = HEADERS.to_vec();
     if let Some(value) = &authorization {
         headers.push(("Authorization", value));
     }
-    let response = http::request(stream, HOST, method, path, &headers, body.to_string().as_bytes()).await?;
+    let response = exchange(&addresses().await, method, path, &headers, body.to_string().as_bytes()).await?;
     let parsed: Value = serde_json::from_slice(&response.body).unwrap_or(Value::Null);
     if (200..300).contains(&response.status) {
         return Ok(parsed);
@@ -217,10 +222,49 @@ fn timestamp(time: SystemTime) -> String {
     )
 }
 
+// The ones from DNS first, then the others.
+async fn addresses() -> Vec<SocketAddr> {
+    let found = timeout(CONNECT_TIMEOUT, lookup_host((HOST, 443))).await.ok().and_then(Result::ok);
+    let mut list: Vec<SocketAddr> = found.map(Iterator::collect).unwrap_or_default();
+    list.sort_by_key(|address| !address.is_ipv4());
+    list.truncate(2);
+    list.extend(OTHER_ADDRESSES.map(|address| SocketAddr::from((address, 443))));
+    list
+}
+
+// Tries the addresses in order until one answers. An error response from the API counts as an answer.
+async fn exchange(
+    addresses: &[SocketAddr],
+    method: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+    body: &[u8],
+) -> Result<http::Response, String> {
+    let mut failure = String::new();
+    for &address in addresses {
+        let attempt = async {
+            let stream = timeout(CONNECT_TIMEOUT, TcpStream::connect(address))
+                .await
+                .map_err(|_| "no answer".to_string())?
+                .map_err(|error| error.to_string())?;
+            timeout(REQUEST_TIMEOUT, http::request(stream, HOST, method, path, headers, body))
+                .await
+                .map_err(|_| "no answer".to_string())?
+        };
+        match attempt.await {
+            Ok(response) => return Ok(response),
+            Err(error) => {
+                warning!("Cannot reach {HOST} at {}: {error}", address.ip());
+                failure = error;
+            }
+        }
+    }
+    Err(format!("Cannot reach {HOST}: {failure}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
     fn timestamps_are_civil_utc() {
@@ -240,6 +284,20 @@ mod tests {
         assert_eq!(account.addresses, ["172.16.0.2", "2606:4700:110::1"]);
         let again = Account::from_json(&format!("\u{feff}{}", account.to_json())).unwrap();
         assert_eq!(again.private_key, account.private_key);
+    }
+
+    // Needs the network: cargo test -- --ignored. Registers nothing, it asks for a device that does not exist.
+    #[test]
+    #[ignore]
+    fn another_address_answers_when_the_first_is_blocked() {
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let path = format!("{PATH}/00000000-0000-0000-0000-000000000000");
+        for alternative in OTHER_ADDRESSES {
+            let list = [SocketAddr::from(([192, 0, 2, 1], 443)), SocketAddr::from((alternative, 443))];
+            let response = runtime.block_on(exchange(&list, "GET", &path, &HEADERS, &[])).unwrap();
+            assert_eq!(response.status, 404, "{alternative}");
+            assert!(String::from_utf8_lossy(&response.body).contains("Registration not found"), "{alternative}");
+        }
     }
 
     #[test]

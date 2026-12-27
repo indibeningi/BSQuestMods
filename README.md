@@ -42,7 +42,7 @@ Nothing is downloaded or installed. The request reaches GitHub, which sees your 
 | SongCore Fast | 1.1.41 | 1.3.14 | 1.1.41 / 1.3.14 |
 | PlaylistCore Fast | 1.6.3 | 1.8.3 | 1.6.3 / 1.8.3 |
 | Quest Library Sync | 0.6.0 | 0.6.0 | 0.6.0 / 0.6.0 |
-| Quest WARP | 0.1.1 | 0.1.1 | 0.1.1 / 0.1.1 |
+| Quest WARP | 0.1.2 | 0.1.2 | 0.1.2 / 0.1.2 |
 <!-- MOD-INVENTORY:END -->
 
 Numbers come from the project files and do not certify headset testing.
