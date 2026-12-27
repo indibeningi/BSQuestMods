@@ -19,6 +19,8 @@ pub struct QwStatus {
     has_account: u8,
     hooked: u8,
     busy: u8,
+    kill_switch: u8,
+    udp_guarded: u8,
     message: i32,
     through_warp: u64,
     direct: u64,
@@ -28,6 +30,7 @@ pub struct QwStatus {
     received: u64,
     server: [u8; 64],
     detail: [u8; 192],
+    failure: [u8; 128],
 }
 
 /// Starts the engine with the mod's data folder and installs the redirection. Returns 0 on success.
@@ -45,6 +48,10 @@ pub unsafe extern "C" fn qw_start(directory: *const c_char) -> c_int {
             Ok(engine) => engine,
             Err(error) => {
                 warning!("Cannot start: {error}");
+                #[cfg(target_os = "android")]
+                if Path::new(directory).join(crate::engine::KILL_SWITCH_FILE).exists() {
+                    crate::hook::block_everything();
+                }
                 return 1;
             }
         };
@@ -76,6 +83,11 @@ fn with_engine(action: impl FnOnce(&Arc<Engine>) + std::panic::UnwindSafe) {
 #[no_mangle]
 pub extern "C" fn qw_set_enabled(value: c_int) {
     with_engine(move |engine| engine.set_enabled(value != 0));
+}
+
+#[no_mangle]
+pub extern "C" fn qw_set_kill_switch(value: c_int) {
+    with_engine(move |engine| engine.set_kill_switch(value != 0));
 }
 
 #[no_mangle]
@@ -111,6 +123,8 @@ pub unsafe extern "C" fn qw_status(status: *mut QwStatus) {
         status.has_account = engine.has_account().into();
         status.hooked = engine.hooked.load(Relaxed).into();
         status.busy = engine.busy.load(Relaxed).into();
+        status.kill_switch = engine.route.kill_switch.load(Relaxed).into();
+        status.udp_guarded = engine.udp_guarded.load(Relaxed).into();
         status.message = message as i32;
         status.through_warp = stats.through_warp.load(Relaxed);
         status.direct = stats.direct.load(Relaxed);
@@ -122,6 +136,9 @@ pub unsafe extern "C" fn qw_status(status: *mut QwStatus) {
             copy_text(&mut status.server, &server.to_string());
         }
         copy_text(&mut status.detail, &detail);
+        if let Some(failure) = engine.route.tunnel().and_then(|tunnel| tunnel.failure()) {
+            copy_text(&mut status.failure, &failure);
+        }
     });
 }
 

@@ -93,6 +93,15 @@ impl Tunnel {
         state.session.as_ref().filter(|session| session.connection.close_reason().is_none()).map(|session| session.server)
     }
 
+    /// Why the last attempt to reach WARP failed, if there has been no session since. Never waits either.
+    pub fn failure(&self) -> Option<String> {
+        let state = self.state.try_lock().ok()?;
+        match &state.session {
+            Some(session) if session.connection.close_reason().is_none() => None,
+            _ => state.down.as_ref().map(|(_, reason)| reason.clone()),
+        }
+    }
+
     /// Opens a TCP connection from Cloudflare to `target`. What is sent and received goes in DATA frames.
     /// `may_skip`: the caller has another way out, so after a failure it does not wait for a reconnection.
     pub async fn connect(self: &Arc<Self>, target: SocketAddr, may_skip: bool) -> Result<(SendStream, RecvStream), TunnelError> {

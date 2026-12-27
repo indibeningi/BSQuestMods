@@ -68,10 +68,16 @@ pub struct Stats {
 pub struct Route {
     pub tunnel: RwLock<Option<Arc<Tunnel>>>,
     pub fallback: AtomicBool,
+    /// Nothing may reach the internet outside WARP, whatever `fallback` says.
+    pub kill_switch: AtomicBool,
     pub stats: Stats,
 }
 
 impl Route {
+    pub fn may_go_direct(&self) -> bool {
+        self.fallback.load(Relaxed) && !self.kill_switch.load(Relaxed)
+    }
+
     pub fn tunnel(&self) -> Option<Arc<Tunnel>> {
         self.tunnel.read().ok().and_then(|tunnel| tunnel.clone())
     }
@@ -140,17 +146,19 @@ enum Upstream {
 
 async fn upstream(target: SocketAddr, route: &Route) -> Result<Upstream, String> {
     let reason = match route.tunnel() {
-        Some(tunnel) => match tunnel.connect(target, route.fallback.load(Relaxed)).await {
+        Some(tunnel) => match tunnel.connect(target, route.may_go_direct()).await {
             Ok((send, recv)) => return Ok(Upstream::Warp(send, recv)),
             Err(error @ TunnelError::Unavailable(_)) | Err(error @ TunnelError::Refused(_)) => error.to_string(),
         },
         None => "no WARP device yet".into(),
     };
-    if !route.fallback.load(Relaxed) {
+    if !route.may_go_direct() {
         return Err(reason);
     }
     warning!("{target} leaves directly: {reason}");
     match timeout(DIRECT_TIMEOUT, TcpStream::connect(target)).await {
+        // The kill switch may have been turned on while this was connecting.
+        Ok(Ok(_)) if !route.may_go_direct() => Err(reason),
         Ok(Ok(stream)) => {
             let _ = stream.set_nodelay(true);
             Ok(Upstream::Direct(stream))

@@ -17,16 +17,18 @@ enum QwMessage : int32_t {
 };
 
 struct QwStatus {
-    uint8_t enabled, fallback, has_account, hooked, busy;
+    uint8_t enabled, fallback, has_account, hooked, busy, kill_switch, udp_guarded;
     int32_t message;
     uint64_t through_warp, direct, failed, active, sent, received;
     char server[64];
     char detail[192];
+    char failure[128];
 };
 
 int qw_start(const char* directory);
 void qw_set_enabled(int value);
 void qw_set_fallback(int value);
+void qw_set_kill_switch(int value);
 void qw_register();
 void qw_test();
 void qw_status(QwStatus* status);

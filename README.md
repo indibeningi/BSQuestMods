@@ -19,7 +19,7 @@ Step by step, with direct links: **[install guide](docs/INSTALL.md)**.
 | **PlaylistCore Fast** | Replaces PlaylistCore: does not process unchanged playlists again | [Manual](docs/mods/PLAYLISTCORE-FAST.md) |
 | **Quest Map Compressor** | Frees storage: recompresses audio to Opus, compresses notes and lights, shrinks large covers, and has a streaming mode that downloads songs from BeatSaver when played. Originals can be restored | [Manual](docs/mods/MAP-COMPRESSOR.md) |
 | **Quest Library Sync** | Syncs playlists, downloads missing maps and updates published versions | [Manual](docs/mods/LIBRARY-SYNC.md) |
-| **Quest WARP** | Sends the game's connections through Cloudflare WARP, from inside the game, for networks that block addresses. TCP only: multiplayer goes direct | [Manual](quest-warp/README.md) |
+| **Quest WARP** | Sends the game's connections through Cloudflare WARP, from inside the game, for networks that block addresses, with an optional kill switch. TCP only: multiplayer goes direct, or is blocked by the kill switch | [Manual](quest-warp/README.md) |
 | **Quest Broadcast** (early build, 1.40.8 only) | Streams the game live to YouTube or any RTMP(S) server from the headset, with chat and map requests | [Manual](quest-broadcast/README.md) |
 
 Each package works **only on its exact game version**. The Fast mods use the `songcore` and `playlistcore` identifiers: they **replace** the originals, they are not installed next to them.
@@ -42,7 +42,7 @@ Nothing is downloaded or installed. The request reaches GitHub, which sees your 
 | SongCore Fast | 1.1.41 | 1.3.14 | 1.1.41 / 1.3.14 |
 | PlaylistCore Fast | 1.6.3 | 1.8.3 | 1.6.3 / 1.8.3 |
 | Quest Library Sync | 0.6.0 | 0.6.0 | 0.6.0 / 0.6.0 |
-| Quest WARP | 0.1.2 | 0.1.2 | 0.1.2 / 0.1.2 |
+| Quest WARP | 0.2.0 | 0.2.0 | 0.2.0 / 0.2.0 |
 <!-- MOD-INVENTORY:END -->
 
 Numbers come from the project files and do not certify headset testing.

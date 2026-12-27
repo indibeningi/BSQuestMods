@@ -5,7 +5,7 @@
   "id": "quest-warp",
   "modloader": "Scotland2",
   "author": "indibeningi",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "packageId": "com.beatgames.beatsaber",
   "packageVersion": "1.45.3_30054",
   "description": "",
@@ -40,7 +40,9 @@
   "lateModFiles": [
     "libquest-warp.so"
   ],
-  "libraryFiles": [],
+  "libraryFiles": [
+    "libquest-warp-core.so"
+  ],
   "fileCopies": [],
   "copyExtensions": []
 }

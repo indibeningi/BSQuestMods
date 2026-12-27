@@ -76,7 +76,7 @@ def notices(path):
             if any(kind['kind'] is None for kind in dependency['dep_kinds']) and dependency['pkg'] not in linked:
                 linked.add(dependency['pkg'])
                 pending.append(dependency['pkg'])
-    parts = ['Rust crates linked into libquest-warp.so. The Rust standard library is MIT OR Apache-2.0.\n']
+    parts = ['Rust crates linked into libquest-warp-core.so. The Rust standard library is MIT OR Apache-2.0.\n']
     for package in sorted((p for p in metadata['packages'] if p['id'] in linked), key=lambda p: p['name']):
         parts.append(f"\n\n===== {package['name']} {package['version']} ({package['license']}) =====\n")
         folder = Path(package['manifest_path']).parent
@@ -131,28 +131,35 @@ def main():
             f'-DQW_GAME_GENERATION={target.game_generation}', f'-DQW_GAME_VERSION={target.package_version}')
     execute(sys.executable, '-m', 'cmake', '--build', build, '--parallel', args.parallel)
 
-    library = build / 'libquest-warp.so'
-    helper.validate_elf(library.read_bytes())
+    # The menu and, apart from it, the network part.
+    library, core_library = build / 'libquest-warp.so', build / 'libquest-warp-core.so'
     llvm = toolchain_directory(ndk)
     manifest = json.loads((dep / 'mod.template.json').read_text(encoding='utf-8-sig'))
     manifest.update(version=version, description=
                     'Sends every TCP connection of the game and its mods through Cloudflare WARP, from inside the game '
-                    'process. For networks that block the addresses of BeatSaver and leaderboard services.')
-    dynamic = subprocess.check_output([str(tool(llvm, 'llvm-readelf')), '-d', str(library)], text=True)
-    needed = re.findall(r'NEEDED.*Shared library: \[([^]]+)\]', dynamic)
-    system_libraries = {'libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libsl2.so'}
+                    'process, with an optional kill switch. For networks that block the addresses of BeatSaver and '
+                    'leaderboard services.')
+    system_libraries = {'libc.so', 'libm.so', 'libdl.so', 'liblog.so', 'libandroid.so', 'libsl2.so', core_library.name}
     declared = {d['id'] for d in manifest['dependencies']}
-    for library_name in needed:
-        dependency_id = library_name.removeprefix('lib').removesuffix('.so')
-        if library_name not in system_libraries and dependency_id not in declared:
-            raise RuntimeError(f'No declared QMod dependency for {library_name}; update this profile template')
-    exported = subprocess.check_output([str(tool(llvm, 'llvm-nm')), '-D', '--defined-only', str(library)], text=True)
-    exported = {line.split()[-1] for line in exported.splitlines() if ' T ' in line}
-    if exported != {'setup', 'late_load'}:
-        raise RuntimeError(f'Unexpected exported functions: {sorted(exported)}')
-    execute(tool(llvm, 'llvm-strip'), '--strip-unneeded', library)
-    if str(Path.home()).encode() in library.read_bytes() or Path.home().as_posix().encode() in library.read_bytes():
-        raise RuntimeError('The library still contains paths of this computer')
+    interface = {'qw_start', 'qw_set_enabled', 'qw_set_fallback', 'qw_set_kill_switch', 'qw_register', 'qw_test',
+                 'qw_status'}
+    needed = []
+    for built, expected in ((library, {'setup', 'late_load'}), (core_library, interface)):
+        helper.validate_elf(built.read_bytes())
+        dynamic = subprocess.check_output([str(tool(llvm, 'llvm-readelf')), '-d', str(built)], text=True)
+        for library_name in re.findall(r'NEEDED.*Shared library: \[([^]]+)\]', dynamic):
+            dependency_id = library_name.removeprefix('lib').removesuffix('.so')
+            if library_name not in system_libraries and dependency_id not in declared:
+                raise RuntimeError(f'No declared QMod dependency for {library_name}; update this profile template')
+            needed.append(library_name)
+        exported = subprocess.check_output([str(tool(llvm, 'llvm-nm')), '-D', '--defined-only', str(built)], text=True)
+        exported = {line.split()[-1] for line in exported.splitlines() if ' T ' in line}
+        if exported != expected:
+            raise RuntimeError(f'Unexpected exported functions in {built.name}: {sorted(exported)}')
+        execute(tool(llvm, 'llvm-strip'), '--strip-unneeded', built)
+        if str(Path.home()).encode() in built.read_bytes() or Path.home().as_posix().encode() in built.read_bytes():
+            raise RuntimeError(f'{built.name} still contains paths of this computer')
+    needed = sorted(set(needed))
 
     output = args.output_dir / args.quest if args.output_dir else helper.artifact_directory(ROOT, args.quest, version)
     output.mkdir(parents=True, exist_ok=True)
@@ -160,15 +167,18 @@ def main():
     notice_file = build / 'THIRD_PARTY_NOTICES.txt'
     notices(notice_file)
     shutil.copy2(library, output / library.name)
+    shutil.copy2(core_library, output / core_library.name)
     (output / 'mod.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('mod.json', json.dumps(manifest, indent=2))
         z.write(library, library.name)
+        z.write(core_library, core_library.name)
         z.write(notice_file, 'THIRD_PARTY_NOTICES.txt')
         z.write(ROOT / 'README.md', 'README.md')
     with zipfile.ZipFile(package) as z:
         assert z.testzip() is None
         helper.validate_elf(z.read(library.name))
+        helper.validate_elf(z.read(core_library.name))
     evidence = {'package': str(package), 'sha256': hashlib.sha256(package.read_bytes()).hexdigest(),
                 'game': target.package_version, 'native_dependencies': needed, 'bytes': package.stat().st_size}
     (output / 'verification.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')

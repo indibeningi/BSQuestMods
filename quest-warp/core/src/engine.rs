@@ -42,6 +42,9 @@ impl Default for Settings {
     }
 }
 
+/// The kill switch is a file of its own: it survives a damaged config.json, and deleting it turns it off.
+pub const KILL_SWITCH_FILE: &str = "kill-switch";
+
 pub struct Engine {
     runtime: Runtime,
     directory: PathBuf,
@@ -49,6 +52,8 @@ pub struct Engine {
     pub route: Arc<Route>,
     pub enabled: AtomicBool,
     pub hooked: AtomicBool,
+    /// Whether UDP can be refused too, which the kill switch needs.
+    pub udp_guarded: AtomicBool,
     pub busy: AtomicBool,
     message: Mutex<(Message, String)>,
 }
@@ -68,6 +73,7 @@ impl Engine {
             .unwrap_or_default();
         let route = Arc::new(Route::default());
         route.fallback.store(settings.fallback, Relaxed);
+        route.kill_switch.store(directory.join(KILL_SWITCH_FILE).exists(), Relaxed);
         let relay = runtime.block_on(Relay::start(route.clone()))?;
         let engine = Arc::new(Engine {
             runtime,
@@ -76,6 +82,7 @@ impl Engine {
             route,
             enabled: AtomicBool::new(settings.enabled),
             hooked: AtomicBool::new(false),
+            udp_guarded: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             message: Mutex::new((Message::None, String::new())),
         });
@@ -89,7 +96,30 @@ impl Engine {
 
     /// Whether new connections are to be redirected.
     pub fn redirecting(&self) -> bool {
-        self.enabled.load(Relaxed) && self.has_account()
+        // With the kill switch on and no device, connections are still taken, to be refused.
+        self.route.kill_switch.load(Relaxed) || (self.enabled.load(Relaxed) && self.has_account())
+    }
+
+    /// While on, the game reaches the internet through WARP or not at all. Only the user turns it off.
+    pub fn set_kill_switch(&self, value: bool) {
+        self.route.kill_switch.store(value, Relaxed);
+        let file = self.directory.join(KILL_SWITCH_FILE);
+        let saved = if value {
+            write_atomically(&file, "Delete this file to turn the Quest WARP kill switch off.\n")
+        } else {
+            match fs::remove_file(&file) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+                _ => Ok(()),
+            }
+        };
+        if let Err(error) = saved {
+            warning!("Cannot save the kill switch: {error}");
+        }
+        #[cfg(target_os = "android")]
+        if value {
+            crate::hook::sever_direct_connections();
+        }
+        info!("Kill switch {}", if value { "on" } else { "off" });
     }
 
     pub fn message(&self) -> (Message, String) {

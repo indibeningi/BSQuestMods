@@ -11,6 +11,7 @@ namespace il2cpp_functions = i2c::functions;
 #endif
 #include "bsml/shared/BSML.hpp"
 #include "bsml/shared/BSML-Lite.hpp"
+#include "bsml/shared/BSML/Components/Settings/ToggleSetting.hpp"
 #include "bsml/shared/BSML/MainThreadScheduler.hpp"
 #include "HMUI/CurvedTextMeshPro.hpp"
 #include "HMUI/ViewController.hpp"
@@ -29,12 +30,12 @@ namespace il2cpp_functions = i2c::functions;
 #include <string>
 
 namespace {
-constexpr const char* dataDirectory = "/sdcard/ModData/com.beatgames.beatsaber/Mods/quest-warp";
-
 UnityW<HMUI::ViewController> page;
 UnityW<HMUI::CurvedTextMeshPro> statusText;
 UnityW<HMUI::CurvedTextMeshPro> termsText;
 UnityW<UnityEngine::UI::Button> registerButton;
+UnityW<BSML::ToggleSetting> useToggle;
+UnityW<BSML::ToggleSetting> fallbackToggle;
 bool refreshing = false;
 
 std::string megabytes(uint64_t bytes) {
@@ -52,9 +53,25 @@ std::string plain(const char* text) {
     return result;
 }
 
+// What the kill switch is doing, in one or two lines.
+std::string sealed(const QwStatus& status) {
+    if (!status.udp_guarded)
+        return "<color=#FF8C82>Kill switch on, but UDP cannot be blocked on this system.</color>";
+    if (!status.has_account)
+        return "<color=#FF8C82>Kill switch on with no WARP device: the game has NO internet.\n"
+               "Register, or turn the kill switch off.</color>";
+    if (status.failure[0])
+        return "<color=#FF8C82>WARP is failing: the game has NO internet.\n"
+               "Turn the kill switch off to connect directly.</color>\n" + plain(status.failure);
+    return "<color=#66E6A3>Kill switch on: nothing reaches the internet outside WARP.</color>";
+}
+
 std::string describe(const QwStatus& status) {
     std::string text;
-    if (!status.hooked) text = "<color=#FF8C82>The game could not be redirected. Everything goes direct.</color>";
+    if (!status.hooked && status.kill_switch)
+        text = "<color=#FF8C82>KILL SWITCH FAILED: the game could not be redirected. Nothing is protected.</color>";
+    else if (!status.hooked) text = "<color=#FF8C82>The game could not be redirected. Everything goes direct.</color>";
+    else if (status.kill_switch) text = sealed(status);
     else if (!status.has_account) text = "<color=#FFD36E>No WARP device yet. Everything goes direct.</color>";
     else if (!status.enabled) text = "Off: everything goes direct.";
     else text = "<color=#66E6A3>The game goes through Cloudflare WARP.</color>";
@@ -90,6 +107,9 @@ void refresh() {
     statusText->set_text(describe(status));
     const bool missing = !status.has_account;
     if (registerButton) registerButton->get_gameObject()->SetActive(missing);
+    // The kill switch overrides the other two.
+    if (useToggle) useToggle->set_interactable(!status.kill_switch);
+    if (fallbackToggle) fallbackToggle->set_interactable(!status.kill_switch);
     if (termsText) termsText->get_gameObject()->SetActive(missing);
     BSML::MainThreadScheduler::ScheduleAfterTime(1.0f, refresh);
 }
@@ -110,7 +130,7 @@ void build(HMUI::ViewController* view) {
     auto group = BSML::Lite::CreateVerticalLayoutGroup(view->get_transform());
     group->get_gameObject()->GetComponent<UnityEngine::UI::ContentSizeFitter*>()->set_enabled(false);
     group->set_childAlignment(UnityEngine::TextAnchor::UpperCenter);
-    group->set_spacing(1);
+    group->set_spacing(0.5f);
     group->set_childControlHeight(true);
     group->set_childForceExpandHeight(false);
     // Mod Settings draws OK and Cancel at the bottom: nothing may go below y = -29.
@@ -124,10 +144,13 @@ void build(HMUI::ViewController* view) {
 
     statusText = BSML::Lite::CreateText(parent, "", TMPro::FontStyles::Normal, 3.0f);
     statusText->set_alignment(TMPro::TextAlignmentOptions::Center);
-    height(statusText.ptr(), 22);
-    BSML::Lite::CreateToggle(parent, "Use WARP in the game", status.enabled, [](bool value) { qw_set_enabled(value); });
-    BSML::Lite::CreateToggle(parent, "If WARP fails, connect directly", status.fallback,
-                             [](bool value) { qw_set_fallback(value); });
+    height(statusText.ptr(), 21);
+    BSML::Lite::CreateToggle(parent, "Kill switch: no internet without WARP", status.kill_switch,
+                             [](bool value) { qw_set_kill_switch(value); });
+    useToggle = BSML::Lite::CreateToggle(parent, "Use WARP in the game", status.enabled,
+                                         [](bool value) { qw_set_enabled(value); });
+    fallbackToggle = BSML::Lite::CreateToggle(parent, "If WARP fails, connect directly", status.fallback,
+                                              [](bool value) { qw_set_fallback(value); });
 
     auto row = BSML::Lite::CreateHorizontalLayoutGroup(parent);
     row->set_spacing(2);
@@ -153,11 +176,10 @@ void activate(HMUI::ViewController* view, bool first, bool, bool) {
 }
 }
 
-// The network is redirected here, the first thing the loader calls and before the game connects to anything: it
-// needs no Unity. The mod lives in mods/ because in early_mods Scotland2 can skip late_load, and then there is no menu.
+// The network is redirected before this, by libquest-warp-core.so as soon as the loader opens it. The menu lives in
+// mods/ because in early_mods Scotland2 can skip late_load, and then there is no menu.
 extern "C" __attribute__((visibility("default"))) void setup(CModInfo* info) noexcept {
     *info = CModInfo{"quest-warp", QW_VERSION, 0};
-    qw_start(dataDirectory);
 }
 
 extern "C" __attribute__((visibility("default"))) void late_load() noexcept {
